@@ -1,0 +1,26 @@
+{
+  "name": "psyche",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Psyche Harness: a local cockpit for terminal AI agents, with a living-research vault.",
+  "scripts": {
+    "dev": "pnpm --filter @psyche/server dev",
+    "dev:app": "pnpm --filter @psyche/app dev",
+    "build": "pnpm --filter @psyche/app build",
+    "start": "pnpm --filter @psyche/server start",
+    "test:pty": "pnpm --filter @psyche/server test:pty",
+    "test:terminals": "pnpm --filter @psyche/server test:terminals",
+    "test:tokens": "pnpm --filter @psyche/server test:tokens",
+    "test:queue": "pnpm --filter @psyche/server test:queue",
+    "test:ledger": "pnpm --filter @psyche/server test:ledger",
+    "test:anamnesis": "pnpm --filter @psyche/server test:anamnesis",
+    "test:converse": "pnpm --filter @psyche/server test:converse",
+    "test:sgrclamp": "node app/test-sgrclamp.mjs",
+    "test": "pnpm test:converse && pnpm test:pty && pnpm test:terminals && pnpm test:tokens && pnpm test:queue && pnpm test:ledger && pnpm test:anamnesis && pnpm test:sgrclamp && pnpm build"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

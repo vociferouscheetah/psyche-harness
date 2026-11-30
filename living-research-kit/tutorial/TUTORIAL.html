@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Research, a tutorial</title>
+<link rel="stylesheet" href="brand-embed.css">
+<style>
+  @page { size: letter; margin: 0; }
+  :root {
+    --paper: #f4f5f7; --ink: #000000; --text: #4a4f5b; --strong: #111111; --accent: #000000;
+    --gold: #555555; --hair: rgba(0,0,0,.14); --wash: rgba(0,0,0,.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #d9dbe0; }
+  body { font-family: "Plex Mono", monospace; font-weight: 400; color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* regular weight with a hairline stroke so the thin cut stays crisp on paper without reading bold */
+  .sub, .main p.body, .steps li, .uses li, .term p, .margin p.note, figcaption, .foot span:first-child, .tree i { color: var(--text); -webkit-text-stroke: .16px var(--text); }
+  .page { position: relative; width: 8.5in; height: 11in; margin: 24px auto; background: var(--paper); overflow: hidden; display: grid; grid-template-columns: 2.35in 1fr; grid-template-rows: 11in; page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  @media print { html, body { background: var(--paper); } .page { margin: 0; } }
+
+  .margin { background: linear-gradient(180deg, var(--wash) 0, rgba(47,107,255,.035) 55%, rgba(47,107,255,0) 100%); padding: .62in .3in .6in .5in; border-right: 1px solid var(--hair); overflow: hidden; }
+  .mark { width: 1.5in; height: 1.3in; background: #000 var(--mark) center/78% no-repeat; border-radius: .12in; margin: 0 0 .16in -.05in; }
+  .margin h3 { font-family: "Cormorant", serif; font-weight: 700; font-size: 16pt; line-height: 1.1; margin: 0 0 .1in; color: var(--strong); }
+  .margin h3.later { margin-top: .26in; }
+  .term { padding: .085in 0 .09in; border-top: 1px solid var(--hair); }
+  .term b { display: block; font-weight: 700; font-size: 8.7pt; color: var(--strong); margin-bottom: .03in; }
+  .term p { margin: 0; font-size: 7.9pt; line-height: 1.48; }
+  .term p code, .main code { font-family: inherit; font-weight: 700; color: var(--ink); }
+  .margin p.note { font-size: 7.9pt; line-height: 1.5; margin: .06in 0 0; }
+
+  .main { padding: .85in .8in .7in .6in; position: relative; min-width: 0; }
+  .main.tight { padding-top: .7in; }
+  h1 { font-family: "Cormorant", serif; font-weight: 700; font-size: 44pt; line-height: 1; margin: 0; color: var(--strong); }
+  .sub { font-size: 9.8pt; line-height: 1.6; margin: .2in 0 0; max-width: 4.6in; }
+  .gold { height: 2px; width: 1.6in; background: var(--gold); margin: .38in 0 .36in; }
+  h2 { font-family: "Cormorant", serif; font-weight: 700; font-size: 22pt; line-height: 1.05; margin: .3in 0 .16in; color: var(--strong); }
+  h2.first { margin-top: 0; }
+  .main p.body { font-size: 9.8pt; line-height: 1.62; margin: 0 0 .16in; max-width: 5in; }
+
+  .uses { margin: .05in 0 0; padding: 0; list-style: none; }
+  .uses li { padding: .1in 0 .11in; border-top: 1px solid var(--hair); font-size: 9.4pt; line-height: 1.55; }
+  .uses li b { color: var(--strong); font-weight: 700; }
+
+  .steps { margin: .08in 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { position: relative; padding: .08in 0 .09in .5in; border-top: 1px solid var(--hair); font-size: 9.6pt; line-height: 1.5; counter-increment: s; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: .07in; font-family: "Cormorant", serif; font-weight: 700; font-size: 21pt; line-height: 1; color: var(--gold); }
+  .steps li > b { display: block; color: var(--strong); font-weight: 700; margin-bottom: .02in; }
+
+  .tree { font-size: 8.6pt; line-height: 1.55; background: rgba(47,107,255,.06); border: 1px solid var(--hair); padding: .14in .2in; margin: .08in 0 .04in; white-space: pre; overflow: hidden; }
+  .tree.small { display: inline-block; min-width: 2.6in; margin: .06in 0 0; padding: .08in .16in; }
+  .tree b { color: var(--strong); font-weight: 700; }
+  .tree i { font-style: normal; }
+
+  figure { margin: .1in 0 .16in; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 8.4pt; line-height: 1.5; margin-top: .08in; }
+
+  .foot { position: absolute; left: .6in; right: .8in; bottom: .5in; display: flex; justify-content: space-between; align-items: baseline; font-size: 8.3pt; }
+  .foot .num { font-family: "Cormorant", serif; font-weight: 700; font-size: 20pt; color: var(--gold); line-height: 1; }
+</style>
+</head>
+<body>
+
+<!-- I -->
+<section class="page">
+  <aside class="margin">
+    <div class="mark" role="img" aria-label="butterfly"></div>
+    <h3>The words</h3>
+    <div class="term"><b>Markdown</b><p>Plain text with a few symbols. <code>#</code> starts a heading, <code>[[name]]</code> links to a note. Any editor opens it.</p></div>
+    <div class="term"><b>A vault</b><p>A folder of Markdown notes. Obsidian is one app for reading it; the folder works without it.</p></div>
+    <div class="term"><b>An agent</b><p>An AI that works in steps: reads files, runs commands, searches, writes results, checks them.</p></div>
+    <div class="term"><b>A harness</b><p>The program that gives an agent its tools and rules and runs it. Claude Code and Codex run in a terminal.</p></div>
+    <div class="term"><b>A skill</b><p>An instruction file the harness loads when a task matches it. You call one by typing its name with a slash.</p></div>
+    <div class="term"><b>Tokens</b><p>The pieces a model reads and writes, about three quarters of a word each. Searching your notes costs none.</p></div>
+    <div class="term"><b>A terminal</b><p>The text window where you type commands. Open one inside a folder and the agent works there.</p></div>
+  </aside>
+  <main class="main">
+    <h1>Living Research</h1>
+    <p class="sub">A memory for your AI agent(s), built from the docs, videos and papers you point them at, kept as plain notes on your own computer.</p>
+    <div class="gold"></div>
+    <h2 class="first">Why this beats chatting in a browser</h2>
+    <p class="body">A chat answers from memory and forgets you when the tab closes. An agent in a harness opens your files, downloads the docs, runs the scripts, and leaves the work on your computer, where the next session finds it. The notes are yours, in plain text, forever.</p>
+    <h2>What people use it for</h2>
+    <ul class="uses">
+      <li><b>Academic research.</b> A folder for a set of papers, each read page by page, with the equations written out.</li>
+      <li><b>Building software.</b> The docs, the code and the bug reports of every library you depend on, next to your project.</li>
+      <li><b>Learning for curiosity.</b> A course, a playlist or a book turned into notes you can study and be quizzed on.</li>
+      <li><b>Teaching an agent a tool.</b> The fastest way to make an agent good at a piece of software, or at a custom harness of your own, is to hand it the folder.</li>
+    </ul>
+    <footer class="foot"><span>Living Research Kit, tutorial</span><span class="num">I</span></footer>
+  </main>
+</section>
+
+<!-- II -->
+<section class="page">
+  <aside class="margin">
+    <h3>How many helpers</h3>
+    <div class="term"><b>Pro plan</b><p>2 on Opus, or up to 10 on Sonnet.</p></div>
+    <div class="term"><b>Max 5x</b><p>4 to 6 on Opus, or up to 20 on Sonnet.</p></div>
+    <div class="term"><b>Max 20x</b><p>8 to 12 on Opus, or up to 20 on Sonnet.</p></div>
+    <p class="note">Many helpers at once is what uses up the five-hour limit, so the skill recommends a count for your plan. You can always say a bigger number.</p>
+    <p class="note">Week nearly over with usage left? Spend it on a big run. The notes last.</p>
+    <h3 class="later">Which model</h3>
+    <div class="term"><b>Opus 5.5, high effort</b><p>For most research.</p></div>
+    <div class="term"><b>Max effort</b><p>For papers, textbooks and maths.</p></div>
+    <h3 class="later">No skill?</h3>
+    <p class="note">You can also just type what you want. The skill makes the notes complete and cited, and leaves the <code>CLAUDE.md</code> behind.</p>
+  </aside>
+  <main class="main tight">
+    <h2 class="first">Instructions</h2>
+    <ol class="steps">
+      <li><b>Install the skill, once.</b>Start your agent and say: <code>install the research-topic skill from this kit</code>. It copies one folder into your agent's skills folder.</li>
+      <li><b>Make a RESEARCH folder.</b>Put it on your Desktop. Inside it, make one folder for each thing you want to learn. A piece of software or a project can have its own folder too.<div class="tree small"><b>RESEARCH/</b>
+  <b>Houdini/</b>
+  <b>Rust/</b>
+  <b>MyGame/</b></div></li>
+      <li><b>Open a terminal in the topic folder.</b>Windows: click the folder's address bar, type <code>cmd</code>, press Enter. Mac: right-click the folder, choose New Terminal at Folder.</li>
+      <li><b>Start the agent.</b>Type <code>claude</code> and press Enter.</li>
+      <li><b>Type <code>/research-topic</code>.</b>It asks, in one line, what you want to learn. Answer the way you would to a person, and paste any links: docs, videos, a playlist, a repo, papers, folders on your computer. It reads them, follows what they lead to, and finds more on its own.</li>
+      <li><b>Pick the helpers.</b>It repeats back what it understood, then recommends a number of helpers for your plan. Say yes, ask for the larger fan-out on Sonnet, or name your own number. Then it gets on with it.</li>
+      <li><b>Come back later.</b>The folder now holds the notes and a file called <code>CLAUDE.md</code>: the index that tells the agent what is there and how to use it.</li>
+      <li><b>Next time, start in the same folder.</b>Open the terminal there again. The agent reads <code>CLAUDE.md</code> and answers from your notes.</li>
+    </ol>
+    <footer class="foot"><span>Living Research Kit, tutorial</span><span class="num">II</span></footer>
+  </main>
+</section>
+
+<!-- III -->
+<section class="page">
+  <aside class="margin">
+    <h3>What it can read</h3>
+    <div class="term"><b>Documentation sites</b><p>Every page saved as clean text.</p></div>
+    <div class="term"><b>Code repositories</b><p>The README, the docs, the examples, the changelog.</p></div>
+    <div class="term"><b>YouTube</b><p>The transcript and the frames of each video. Playlists and talks too.</p></div>
+    <div class="term"><b>Papers</b><p>Read page by page, equations written out.</p></div>
+    <div class="term"><b>Textbooks and courses</b><p>One note per chapter or lecture.</p></div>
+    <div class="term"><b>Forums and chat</b><p>Digests with dates and names.</p></div>
+    <div class="term"><b>Your own notes</b><p>Checked against the official sources, never edited.</p></div>
+  </aside>
+  <main class="main tight">
+    <h2 class="first">What the agent builds</h2>
+    <p class="body">One folder per topic. First the agent saves every source to your computer. Then one helper reads each source and writes one complete note. Last, one helper writes <code>CLAUDE.md</code>: the index that tells the next session what is there and which note answers which question. A very large topic also gets one handbook file.</p>
+<div class="tree"><b>Houdini/</b>
+  <b>CLAUDE.md</b>           <i>the agent reads this first: the index</i>
+  <b>KNOWLEDGE_GUIDE.md</b>  <i>large topics only: the handbook, one file</i>
+  <b>docs/</b>               <i>one note per section of the docs</i>
+  <b>videos/</b>             <i>one note per video, with timestamps</i>
+  <b>papers/</b>             <i>one note per paper, with page numbers</i>
+  <b>community/</b>          <i>forum and web digests</i>
+  <b>_raw/</b>               <i>the saved sources, untouched</i></div>
+    <h2>The rules the helpers follow</h2>
+    <ul class="uses">
+      <li><b>Complete, not brief.</b> A note keeps every setting, step, number and name its source had. Tables are copied whole.</li>
+      <li><b>Exact names, with sources.</b> Every claim says which file, page or timestamp it came from. Nothing is invented.</li>
+      <li><b>Explained, and marked.</b> After the facts, the why and the common mistakes, with the helper's own guesses labelled as guesses.</li>
+      <li><b>Recipes and open questions.</b> Every demonstrated workflow becomes numbered steps. Every contradiction is listed, not hidden.</li>
+    </ul>
+    <footer class="foot"><span>Living Research Kit, tutorial</span><span class="num">III</span></footer>
+  </main>
+</section>
+
+<!-- IV -->
+<section class="page">
+  <aside class="margin">
+    <h3>Why it works</h3>
+    <div class="term"><b>It remembers</b><p>Notes live on your disk, not in a chat that ends.</p></div>
+    <div class="term"><b>It cites</b><p>Every note points at the page, file or timestamp it came from.</p></div>
+    <div class="term"><b>It costs almost nothing</b><p>Searching the vault is free. Showing the five best notes costs about 350 tokens a prompt.</p></div>
+    <div class="term"><b>It never nags</b><p>No queues to approve, no schedule that spends tokens. You distill when you feel like it.</p></div>
+  </aside>
+  <main class="main tight">
+    <h2 class="first">One research folder, or the whole brain</h2>
+    <p class="body">A research folder is a small brain. Start the agent inside it and it knows that one thing well, with the sources to prove it. The master vault is the whole brain: every research folder, every project and every past conversation can be distilled into it, and one search index hands the agent the five best notes before it answers any prompt, anywhere on your computer.</p>
+    <figure>
+      <svg viewBox="0 0 560 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left: one research folder with an agent inside. Right: research folders, project folders and past sessions flowing into a master vault, whose search index feeds every session.">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4fd0"/></marker>
+          <radialGradient id="glow"><stop offset="0" stop-color="#2f6bff" stop-opacity=".32"/><stop offset=".55" stop-color="#2f6bff" stop-opacity=".10"/><stop offset="1" stop-color="#2f6bff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <style>
+          .lbl { font-family: "Plex Mono", monospace; font-size: 11.5px; font-weight: 500; fill: #2b2f3a; }
+          .lbl.b { font-weight: 700; fill: #1a4fd0; }
+          .lbl.g { font-weight: 700; fill: #b58a2b; font-size: 10.5px; }
+          .lbl.s { font-size: 10px; fill: #4a4f5b; }
+          .box { fill: #f4f5f7; stroke: #1a4fd0; stroke-width: 1.3; }
+          .folder { fill: rgba(47,107,255,.12); stroke: #1a4fd0; stroke-width: 1.3; }
+          .wire { fill: none; stroke: #1a4fd0; stroke-width: 1.5; marker-end: url(#arr); }
+          .ttl { font-family: "Cormorant", serif; font-size: 19px; font-weight: 700; fill: #1a4fd0; }
+        </style>
+
+        <!-- LEFT: one research folder -->
+        <text x="14" y="26" class="ttl">One research folder</text>
+        <path class="folder" d="M14,52 h62 l10,10 h96 v160 h-168 z"/>
+        <text x="28" y="90" class="lbl b">Houdini/</text>
+        <text x="28" y="110" class="lbl">CLAUDE.md</text>
+        <text x="28" y="128" class="lbl">docs/  videos/</text>
+        <text x="28" y="146" class="lbl">papers/  community/</text>
+        <text x="28" y="164" class="lbl">_raw/</text>
+        <circle cx="146" cy="186" r="17" class="box"/>
+        <text x="146" y="190" text-anchor="middle" class="lbl b">AI</text>
+        <text x="28" y="190" class="lbl s">agent inside</text>
+        <text x="14" y="252" class="lbl s">Start the agent here.</text>
+        <text x="14" y="268" class="lbl s">It knows this one thing</text>
+        <text x="14" y="284" class="lbl s">well, and shows its</text>
+        <text x="14" y="300" class="lbl s">sources when asked.</text>
+
+        <!-- divider -->
+        <line x1="190" y1="22" x2="190" y2="415" stroke="#b58a2b" stroke-width="1.2"/>
+
+        <!-- RIGHT: the master vault -->
+        <text x="222" y="26" class="ttl">The master vault</text>
+        <!-- research folders, top row -->
+        <path class="folder" d="M222,52 h26 l6,6 h40 v34 h-72 z"/><text x="229" y="80" class="lbl s">Houdini/</text>
+        <path class="folder" d="M304,52 h26 l6,6 h40 v34 h-72 z"/><text x="313" y="80" class="lbl s">Rust/</text>
+        <path class="folder" d="M386,52 h26 l6,6 h40 v34 h-72 z"/><text x="392" y="80" class="lbl s">papers/</text>
+        <text x="470" y="70" class="lbl g">research</text>
+        <text x="470" y="86" class="lbl g">folders</text>
+        <!-- wires from the folders to the vault's rim -->
+        <path class="wire" d="M258,92 L325,191"/>
+        <path class="wire" d="M340,92 L347,184"/>
+        <path class="wire" d="M422,92 L371,189"/>
+        <!-- projects and past sessions, at the sides -->
+        <rect x="198" y="200" width="96" height="32" rx="3" class="box"/><text x="206" y="220" class="lbl s">your projects</text>
+        <rect x="412" y="200" width="100" height="32" rx="3" class="box"/><text x="419" y="220" class="lbl s">past sessions</text>
+        <path class="wire" d="M294,216 L305,217"/>
+        <path class="wire" d="M412,216 L395,217"/>
+        <text x="200" y="252" class="lbl g">distilled</text>
+        <text x="448" y="252" class="lbl g">distilled</text>
+        <!-- the vault, with its glow -->
+        <circle cx="350" cy="228" r="70" fill="url(#glow)"/>
+        <circle cx="350" cy="228" r="44" class="folder"/>
+        <text x="350" y="225" text-anchor="middle" class="lbl b">the vault</text>
+        <text x="350" y="241" text-anchor="middle" class="lbl s">your notes</text>
+        <!-- index -->
+        <path class="wire" d="M350,272 L350,300"/>
+        <rect x="294" y="302" width="112" height="32" rx="3" class="box"/>
+        <text x="350" y="323" text-anchor="middle" class="lbl b">search index</text>
+        <text x="420" y="314" class="lbl g">5 best notes,</text>
+        <text x="420" y="328" class="lbl g">every prompt</text>
+        <!-- fan out to sessions -->
+        <path class="wire" d="M318,334 L262,376"/>
+        <path class="wire" d="M350,334 L350,376"/>
+        <path class="wire" d="M382,334 L438,376"/>
+        <text x="236" y="396" class="lbl s">any session</text>
+        <text x="326" y="396" class="lbl s">any session</text>
+        <text x="416" y="396" class="lbl s">any session</text>
+      </svg>
+      <figcaption>Left, what <code>/research-topic</code> makes: a folder the agent works inside. Right, what the whole kit makes: research folders, projects and past sessions distilled into one vault, whose search index hands every new session the five notes that matter most.</figcaption>
+    </figure>
+    <h2>How they connect</h2>
+    <p class="body">Add a research folder to the vault's list and its notes copy in overnight. Run <code>/distill</code> when you like and your past sessions and PDFs join too. The research folder keeps working on its own, exactly as before. Nothing moves; the vault only ever gains.</p>
+    <footer class="foot"><span>Living Research Kit, tutorial</span><span class="num">IV</span></footer>
+  </main>
+</section>
+
+<!-- V -->
+<section class="page">
+  <aside class="margin">
+    <h3>What the kit never does</h3>
+    <div class="term"><p>No vector database. No daemon. No embeddings inside the prompt hook.</p></div>
+    <div class="term"><p>No approval queue over your notes. No scheduled job that spends tokens.</p></div>
+    <div class="term"><p>No edits to the notes you already have. Private folders stay private.</p></div>
+    <div class="term"><p>No secret answer keys, no hand scoring, no per-tool-call logs.</p></div>
+    <h3 class="later">Read next</h3>
+    <p class="note"><code>README.md</code> in the kit, then <code>research-topic/SKILL.md</code>. The rest when you want the whole system.</p>
+  </aside>
+  <main class="main tight">
+    <h2 class="first">The five skills</h2>
+    <p class="body">Type a skill's name with a slash in Claude Code to use it.</p>
+    <ul class="uses">
+      <li><b>/research-topic</b> One topic into one folder, from the sources you point at. Start here. This tutorial is mostly about it.</li>
+      <li><b>/vault-recall</b> The foundation of the whole brain: a search index over your vault and a hook that shows the agent the five best notes on every prompt. Ten minutes to set up; the agent does it.</li>
+      <li><b>/distill</b> Turns what piled up, past sessions, PDFs, research folders, into notes with sources. Run it when you feel like it. It shows an estimate and waits for your yes.</li>
+      <li><b>/living-research</b> The whole system explained, with its scripts, written for your agent to build around your own vault.</li>
+      <li><b>/living-brain</b> A map of the vault drawn as topic bodies, for seeing what you know rather than searching it. Optional.</li>
+    </ul>
+    <h2>Three habits that keep it alive</h2>
+    <ul class="uses">
+      <li><b>Start the agent where the knowledge is.</b> In the research folder for a topic. Anywhere at all once the vault's hook is installed.</li>
+      <li><b>Point the agent at sources, not at questions.</b> A playlist, a docs site, a repo. The folder it builds answers the questions for years.</li>
+      <li><b>Distill when it feels due.</b> A week, a month. The notes carry their sources, so nothing needs your approval to land.</li>
+    </ul>
+    <footer class="foot"><span>Living Research Kit, tutorial</span><span class="num">V</span></footer>
+  </main>
+</section>
+
+<script>
+  // ?p=N shows only page N so a headless capture shows one page at a time
+  const p = new URLSearchParams(location.search).get('p');
+  if (p) document.querySelectorAll('.page').forEach((el, i) => { if (i !== p - 1) el.style.display = 'none'; });
+</script>
+</body>
+</html>

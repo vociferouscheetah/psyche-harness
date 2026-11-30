@@ -1,0 +1,4 @@
+# <source folder>|<vault-relative target>   one per line; approve folders one at a time
+# C:\Users\you\Desktop\Research|Raw/research/Research
+# C:\Users\you\Desktop\Courses|Raw/research/Courses
+# C:\Users\you\Desktop\Tools|Raw/research/Tools

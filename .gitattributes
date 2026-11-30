@@ -1,0 +1,9 @@
+# Store text with LF in the repo; check out with the platform's endings.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.vbs text eol=crlf
+*.png binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

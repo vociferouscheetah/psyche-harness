@@ -1,0 +1,4 @@
+# One real development prompt per line, with the vault-relative path prefixes any one of which should surface.
+# Draft them from real transcripts: the words you actually typed, not tidy questions. No answers here, only paths.
+{"prompt": "the second retry fires too early after a timeout", "expect": ["Raw/papers-text/author2015-exponential-backoff/", "Wiki/sessions/2026-09-01-"]}
+{"prompt": "did we ever decide how the release build handles the shader cache", "expect": ["Wiki/sessions/", "Ethos/"]}

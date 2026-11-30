@@ -1,0 +1,280 @@
+/* ===========================================================================
+   PSYCHE — queue.css  (III. QUEUE / Nocturne)
+
+   The page is a readout with no controls, so the only thing that carries
+   weight is the arming state: the pure-black ground, the page's one emphasis
+   eyebrow, and the word itself in Cormorant at display size.
+
+   The word is --text, never --gold: the emphasis channel is for eyebrows and
+   numerals, never a title (theme.css). On this panel it is the eyebrow, the
+   unmet pips, and the hairline over the ground. Nothing else.
+
+   The page is `.ig`, the twelve-column instrument grid, and this sheet adds
+   nothing to it but the panels' internals.
+
+   NO CONTROL ON THIS PAGE ARMS ANYTHING.
+   =========================================================================== */
+
+/* `.queue` is only a hook for the page-scoped rules below — `.ig` beside it
+   owns the layout. No gap, no columns, nothing that could fight the grid. */
+.queue {
+  min-width: 0;
+}
+
+/* The rules list runs TWO label/value pairs abreast across a full-width panel:
+   four grid tracks, so dt·dd·dt·dd fills a row instead of stretching six short
+   definitions down one narrow column. */
+.queue .kv {
+  grid-template-columns: 118px minmax(0, 1fr) 118px minmax(0, 1fr);
+  gap: 10px 26px;
+}
+@media (max-width: 1180px) {
+  .queue .kv {
+    grid-template-columns: 118px minmax(0, 1fr);
+  }
+}
+
+/* -- the arming panel ------------------------------------------------------ */
+
+/* Both arm instruments share the shell: pure-black ground under an emphasis
+   top hairline. They are grid cells, so they must be columns that fill the row
+   height rather than boxes that hug their content — otherwise the five and the
+   seven disagree about where the row ends. */
+.arm {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--ground);
+  border: var(--hairline-w) solid var(--hairline);
+  border-top: 1px solid rgba(var(--gold-rgb), 0.42);
+}
+
+/* Armed swaps the top hairline to the accent; the pips follow on their own. */
+.arm--armed {
+  border-top-color: rgba(var(--accent-rgb), 0.55);
+}
+
+.arm__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  padding: 0 16px;
+  border-bottom: var(--hairline-w) solid var(--hairline);
+}
+.arm__probe {
+  margin-left: auto;
+  font-size: var(--size-mono-sm);
+}
+
+/* One column: the state and the sentence under it. `flex: 1` keeps the word
+   optically centred in a cell sized by its taller neighbour. */
+.arm__body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 24px 16px 22px;
+}
+
+.arm__state {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Cormorant floor is 28px; this is the one word on the page set larger. */
+.arm__word {
+  font-family: var(--face-display);
+  font-size: var(--size-display-xl);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--text);
+}
+.arm__sub {
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+  max-width: 34ch;
+}
+
+/* Its own panel body, so it carries its own padding. */
+.arm__prereqs {
+  list-style: none;
+  margin: 0;
+  padding: 18px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  counter-reset: prereq;
+}
+.arm__prereq {
+  display: grid;
+  grid-template-columns: 7px 18px 1fr auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding-bottom: 11px;
+  border-bottom: var(--hairline-w) solid var(--hairline-soft);
+}
+.arm__prereq:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.arm__ord {
+  font-family: var(--face-mono);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  color: var(--phos-faint);
+  letter-spacing: 0.1em;
+}
+/* The name of a prerequisite is a LABEL, not prose, so it takes --phos-text. */
+.arm__label {
+  font-size: var(--size-mono-sm);
+  color: var(--phos-text);
+}
+.arm__detail {
+  font-size: var(--size-mono-sm);
+  color: var(--phos-faint);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 30ch;
+}
+.arm__prereq.is-met .arm__detail {
+  color: var(--phos-dim);
+}
+.arm__why {
+  grid-column: 3 / -1;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-faint);
+  line-height: 1.5;
+}
+
+.arm__foot {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-top: var(--hairline-w) solid var(--hairline);
+  background: var(--chrome-0);
+  font-size: var(--size-mono-sm);
+}
+.arm__foot-sep {
+  color: var(--phos-ghost);
+}
+
+/* -- rows ------------------------------------------------------------------ */
+
+.queue__empty {
+  padding: var(--pad);
+}
+
+.queue__refusals {
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+.queue__warnings {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+}
+
+/* A tag is an eyebrow in a hairline box. `--ok` lights it; `--bad` takes the
+   emphasis channel. */
+.tag {
+  font-family: var(--face-mono);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--phos-dim);
+  border: var(--hairline-w) solid var(--hairline);
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.tag--ok {
+  color: var(--phos-text);
+  border-color: var(--hairline-lit);
+}
+.tag--bad {
+  color: var(--gold);
+  border-color: rgba(var(--gold-rgb), 0.42);
+}
+
+/* -- presets --------------------------------------------------------------- */
+
+/* The 1px gap IS the rule: the grid's own background shows through between the
+   cards, so three presets are divided by hairlines and nothing else. */
+.preset-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+}
+.preset {
+  background: var(--chrome-0);
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.preset__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: var(--size-mono-sm);
+}
+/* A preset's name is its label on the instrument. */
+.preset__name {
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+  font-size: var(--size-mono);
+  font-weight: var(--mw-strong);
+}
+/* Its own line, always. With `margin-left:auto` the filename wrapped on some cards
+   and not others, and three preset cards then disagreed about where their body starts. */
+.preset__file {
+  flex-basis: 100%;
+  font-size: var(--size-eyebrow);
+  letter-spacing: 0.06em;
+}
+.preset__summary {
+  margin: 0;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+  line-height: 1.5;
+}
+.preset__term {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-faint);
+  line-height: 1.5;
+  border-left: var(--hairline-w) solid var(--hairline-lit);
+  padding-left: 11px;
+}
+
+/* 680px is the nav-rail breakpoint, and a maximised window at 225% scaling is
+   ~857 CSS px, so the prereq rows give up their right column at 820 rather than
+   a reflexive 900. The arm bodies are single-column at every width, so nothing
+   else here has a breakpoint to hit. */
+@media (max-width: 820px) {
+  .arm__detail {
+    max-width: 22ch;
+    text-align: left;
+  }
+  .arm__prereq {
+    grid-template-columns: 7px 18px 1fr;
+  }
+  .arm__detail,
+  .arm__why {
+    grid-column: 3 / -1;
+  }
+}

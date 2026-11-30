@@ -1,0 +1,17 @@
+packages:
+  - "server"
+  - "app"
+
+# pnpm 11 skips native/postinstall build scripts unless they are named here.
+# `pnpm approve-builds` is interactive and unusable in an agent shell — edit this
+# list instead. Both of these are required, not optional:
+#   esbuild   — postinstall fetches the platform binary; vite build fails without it
+#   node-pty  — prebuild-install fetches the ConPTY native binding the terminals run on
+# See README, Troubleshooting.
+allowBuilds:
+  # @ibm/plex-mono's postinstall is IBM's telemetry hook. false = "seen it, do
+  # NOT run it"; pnpm 11 refuses every install while a build script is undecided.
+  # The package is here for its complete woff2 files only (app/src/fonts.css).
+  '@ibm/plex-mono': false
+  esbuild: true
+  node-pty: true

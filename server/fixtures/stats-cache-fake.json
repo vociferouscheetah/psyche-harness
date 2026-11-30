@@ -1,0 +1,27 @@
+{
+  "version": 4,
+  "lastComputedDate": "2026-01-31",
+  "firstSessionDate": "2026-01-01T00:00:00.000Z",
+  "totalSessions": 100,
+  "totalMessages": 10000,
+  "modelUsage": {
+    "claude-fable-5": {
+      "inputTokens": 100000,
+      "outputTokens": 200000,
+      "cacheReadInputTokens": 500000,
+      "cacheCreationInputTokens": 200000
+    },
+    "claude-haiku-4-5": {
+      "inputTokens": 100,
+      "outputTokens": 200,
+      "cacheReadInputTokens": 500,
+      "cacheCreationInputTokens": 300
+    },
+    "mystery-model-9": {
+      "inputTokens": 4000,
+      "outputTokens": 3000,
+      "cacheReadInputTokens": 2000,
+      "cacheCreationInputTokens": 1000
+    }
+  }
+}

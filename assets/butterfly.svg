@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-114 -114 228 228" role="img" aria-label="Butterfly">
+<g transform="scale(110)" stroke-linecap="round" stroke-linejoin="round">
+<g>
+  <path d="M0.05,-0.19 C0.52,-0.74 1.03,-0.5 0.9,0.07 C0.79,0.52 0.32,0.52 0.06,0.13 Z" fill="#fff" stroke="#000" stroke-width=".035"/>
+  <path d="M0.06,-0.13 C0.41,0.14 0.7,0.34 0.48,0.74 C0.3,1.0 0.06,0.72 0.03,0.26 Z" fill="#fff" stroke="#000" stroke-width=".035"/>
+  <path d="M0.1,0 Q0.5,-0.34 0.92,-0.3 M0.1,0.02 Q0.52,-0.06 0.95,-0.06 M0.09,0.05 Q0.48,0.2 0.84,0.2 M0.06,0.06 Q0.34,0.3 0.44,0.66 M0.05,0.1 Q0.22,0.42 0.2,0.68" fill="none" stroke="#000" stroke-width=".028"/>
+</g>
+<g transform="scale(-1,1)">
+  <path d="M0.05,-0.19 C0.52,-0.74 1.03,-0.5 0.9,0.07 C0.79,0.52 0.32,0.52 0.06,0.13 Z" fill="#fff" stroke="#000" stroke-width=".035"/>
+  <path d="M0.06,-0.13 C0.41,0.14 0.7,0.34 0.48,0.74 C0.3,1.0 0.06,0.72 0.03,0.26 Z" fill="#fff" stroke="#000" stroke-width=".035"/>
+  <path d="M0.1,0 Q0.5,-0.34 0.92,-0.3 M0.1,0.02 Q0.52,-0.06 0.95,-0.06 M0.09,0.05 Q0.48,0.2 0.84,0.2 M0.06,0.06 Q0.34,0.3 0.44,0.66 M0.05,0.1 Q0.22,0.42 0.2,0.68" fill="none" stroke="#000" stroke-width=".028"/>
+</g>
+<path d="M0,-0.38 Q-0.16,-0.78 -0.42,-0.94 M0,-0.38 Q0.16,-0.78 0.42,-0.94" fill="none" stroke="#fff" stroke-width=".045"/>
+<path d="M0,-0.4 L0,0.62" stroke="#000" stroke-width=".15"/>
+<path d="M0,-0.4 L0,0.62" stroke="#fff" stroke-width=".08"/>
+</g></svg>

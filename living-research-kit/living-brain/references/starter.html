@@ -1,0 +1,753 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Living Brain — starter</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<!--
+  A minimal but architecturally complete living brain. Open it in a browser;
+  there is no build step and no dependency.
+
+  It stands in for the real thing so you can see the whole stack working before
+  you put real data behind it:
+
+    #weft     WebGL2 — wires and dendrites, the static geometry
+    #tissue   Canvas2D — the bodies
+    #traffic  Canvas2D — signals, pulses and the heat they leave
+    #over     SVG — labels and hit targets
+
+  Everything here is fake: twenty-four invented nodes in two populations.
+  Replace GRAPH with output from your own extractor and change PALETTE, and it
+  is your map. See SKILL.md §4 for the data model and §6 for the stack.
+
+  Controls: wheel zoom · drag background to pan · drag a body · double-click to
+  open · esc to close · D readout · T / shift-T traffic density
+-->
+<style>
+  :root { --bg:#000; --label:#cfd6e6; }
+  * { box-sizing: border-box }
+  html, body { margin:0; height:100%; background:var(--bg); overflow:hidden }
+  body { font:13px/1.4 ui-monospace, Consolas, monospace; color:var(--label) }
+  #brain { position:fixed; inset:0; user-select:none; touch-action:none; cursor:default }
+  #brain canvas { position:absolute; inset:0; display:block }
+  #weft { z-index:0 } #tissue { z-index:1 } #traffic { z-index:2 } #over { z-index:3 }
+  svg#over { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+  .nd { pointer-events:none }
+  .nd .hit { fill:transparent; pointer-events:auto; cursor:grab }
+  .nd text {
+    font:11px ui-monospace, Consolas, monospace; text-anchor:middle;
+    fill:var(--label); pointer-events:none; paint-order:stroke;
+    stroke:rgba(0,0,0,.8); stroke-width:3px; stroke-linejoin:round;
+  }
+  .nd.small text { opacity:0; transition:opacity .2s }
+  .nd.small:hover text { opacity:1 }
+  #brain[data-focus] .nd.small text { opacity:0 }
+  .title { position:fixed; left:20px; top:16px; z-index:6; pointer-events:none;
+           letter-spacing:.22em; text-transform:uppercase; opacity:.5 }
+  .hud { position:fixed; left:20px; bottom:14px; z-index:6; pointer-events:none;
+         font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; opacity:.55 }
+  #dbg { position:fixed; right:12px; top:12px; z-index:9; pointer-events:none;
+         font-size:9px; line-height:1.5; text-align:right; white-space:pre;
+         padding:5px 7px; border-radius:2px; background:rgba(4,8,22,.72);
+         border:1px solid rgba(255,255,255,.18); color:#9fb4d8 }
+</style>
+
+<div class="title">Living Brain</div>
+<div id="brain">
+  <canvas id="weft"></canvas>
+  <canvas id="tissue"></canvas>
+  <canvas id="traffic"></canvas>
+  <svg id="over"><g id="cam"></g></svg>
+</div>
+<div class="hud">wheel zoom · drag to pan · drag a body · double-click to open · esc back</div>
+
+<script>
+(function () {
+'use strict';
+/* ══ 1 · CONFIGURE ═══════════════════════════════════════════════════════════
+   The two populations and their colours. Ask the user for these; see SKILL.md
+   §0. `major` is the work they do; `minor` is what supports it. */
+const PALETTE = {
+  major: [235, 240, 250],       /* the big bodies — white here */
+  minor: [225,  70,  70],       /* the small ones — red here */
+  bg:    [  0,   0,   0],
+};
+const VW = 1600, VH = 1100;     /* world size; the camera fits this to the window */
+
+/* ══ 2 · THE GRAPH ═══════════════════════════════════════════════════════════
+   Replace this with your extractor's output. See SKILL.md §4.
+     id     stable key
+     label  what the map calls it
+     major  true for a project root, false for a supporting topic
+     mass   the amount of real material behind it — drives radius
+     x, y   world position (SKILL.md §5; laid out by hand here)            */
+const GRAPH = {
+  nodes: [
+    { id:'atlas',    label:'Atlas',            major:true,  mass:180, x: 480, y: 300 },
+    { id:'harbour',  label:'Harbour',          major:true,  mass:140, x:1120, y: 300 },
+    { id:'quarry',   label:'Quarry',           major:true,  mass:110, x:1300, y: 700 },
+    { id:'lantern',  label:'Lantern',          major:true,  mass: 95, x: 800, y: 900 },
+    { id:'meridian', label:'Meridian',         major:true,  mass: 80, x: 300, y: 720 },
+    { id:'kiln',     label:'Kiln',             major:true,  mass: 60, x: 800, y: 540 },
+
+    { id:'t1',  label:'Spatial Indexing',  major:false, mass:34, x: 330, y: 170 },
+    { id:'t2',  label:'Tile Streaming',    major:false, mass:28, x: 620, y: 150 },
+    { id:'t3',  label:'Projection',        major:false, mass:22, x: 250, y: 420 },
+    { id:'t4',  label:'Berth Planning',    major:false, mass:30, x:1290, y: 180 },
+    { id:'t5',  label:'Tide Tables',       major:false, mass:19, x: 990, y: 160 },
+    { id:'t6',  label:'Manifest Parsing',  major:false, mass:25, x:1330, y: 430 },
+    { id:'t7',  label:'Fracture Models',   major:false, mass:26, x:1470, y: 620 },
+    { id:'t8',  label:'Haul Routing',      major:false, mass:18, x:1210, y: 900 },
+    { id:'t9',  label:'Beam Shaping',      major:false, mass:23, x: 640, y:1000 },
+    { id:'t10', label:'Falloff Curves',    major:false, mass:16, x: 950, y:1010 },
+    { id:'t11', label:'Dead Reckoning',    major:false, mass:21, x: 130, y: 620 },
+    { id:'t12', label:'Chart Datums',      major:false, mass:14, x: 190, y: 880 },
+    { id:'t13', label:'Refractories',      major:false, mass:20, x: 660, y: 420 },
+    { id:'t14', label:'Firing Schedules',  major:false, mass:15, x: 950, y: 470 },
+    { id:'t15', label:'Glaze Chemistry',   major:false, mass:17, x: 830, y: 690 },
+    { id:'t16', label:'Cache Eviction',    major:false, mass:24, x: 470, y: 520 },
+    { id:'t17', label:'Backpressure',      major:false, mass:20, x:1080, y: 590 },
+    { id:'t18', label:'Idempotency',       major:false, mass:13, x:1010, y: 780 },
+  ],
+  /* [a, b, weight] — weight is shared evidence, and drives strand count */
+  edges: [
+    ['atlas','t1',7],['atlas','t2',5],['atlas','t3',4],['atlas','t16',3],
+    ['harbour','t4',6],['harbour','t5',3],['harbour','t6',5],['harbour','t17',3],
+    ['quarry','t7',6],['quarry','t8',4],['quarry','t6',2],
+    ['lantern','t9',5],['lantern','t10',3],['lantern','t15',2],
+    ['meridian','t11',5],['meridian','t12',3],['meridian','t3',2],
+    ['kiln','t13',5],['kiln','t14',4],['kiln','t15',3],
+    ['atlas','harbour',4],['harbour','quarry',3],['quarry','lantern',2],
+    ['lantern','meridian',2],['meridian','atlas',3],['kiln','atlas',2],
+    ['kiln','lantern',2],['t16','t17',2],['t17','t18',2],['t2','t16',2],
+  ],
+};
+
+/* ══ 3 · DERIVED GEOMETRY ════════════════════════════════════════════════════ */
+const N = GRAPH.nodes, BY = {};
+N.forEach((n, i) => { BY[n.id] = n; n.i = i;
+  /* Mass follows a fractional power, never a linear count: a topic with ten
+     times the material is about three times the body, not ten. SKILL.md §1.3 */
+  n.r = (n.major ? 9 : 5) + Math.pow(n.mass, 0.52) * (n.major ? 1.5 : 0.85);
+  n.glow = n.r * (n.major ? 7.5 : 4.5);
+});
+const E = GRAPH.edges.map(([a, b, w]) => ({
+  a: BY[a].i, b: BY[b].i, w,
+  strands: w >= 6 ? 3 : w >= 3 ? 2 : 1,
+  bow: ((BY[a].i + BY[b].i) % 2 ? 1 : -1) * (10 + (w * 3) % 22),
+  phase: (BY[a].i * 1.7 + BY[b].i * 0.9) % 6.283,
+}));
+const ADJ = N.map(() => []);
+E.forEach((e) => { ADJ[e.a].push(e.b); ADJ[e.b].push(e.a); });
+
+/* A deterministic PRNG, so the map is the same every load. */
+function rng(seed) { let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e6) / 1e6; }; }
+
+/* Dendrites — the unformed reach. Two generations of short curved stubs growing
+   out of each body, away from its wires. SKILL.md §7.3 */
+const ARBORS = N.map((n) => {
+  const r0 = rng(n.i * 2654435761 + 7), seg = [], tips = [];
+  const blocked = ADJ[n.i].map((j) => Math.atan2(N[j].y - n.y, N[j].x - n.x));
+  const stubs = Math.max(5, Math.min(14, Math.round(4 + n.mass / 12)));
+  const grow = (x, y, ang, len, gen) => {
+    let px = x, py = y, a = ang;
+    const steps = 2 + gen;
+    for (let i = 0; i < steps; i++) {
+      const curl = (r0() - 0.5) * 0.5 / (gen + 1), sl = len / steps;
+      const a1 = a + curl * 0.5, a2 = a1 + curl * 0.5;
+      const cx = px + Math.cos(a1) * sl * 0.55, cy = py + Math.sin(a1) * sl * 0.55;
+      const nx = cx + Math.cos(a2) * sl * 0.55, ny = cy + Math.sin(a2) * sl * 0.55;
+      seg.push([px, py, cx, cy, nx, ny, gen, r0() * 6.283]);
+      px = nx; py = ny; a = a2;
+    }
+    if (gen < 1) { for (let k = 0; k < 2; k++) grow(px, py, a + (k - 0.5) * 0.7, len * 0.55, gen + 1); }
+    else tips.push(seg.length - 1);
+  };
+  for (let i = 0; i < stubs; i++) {
+    let a = (i / stubs) * 6.283 + r0() * 0.4, guard = 0;
+    while (guard++ < 8 && blocked.some((b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.28)) a += 0.33;
+    grow(n.x + Math.cos(a) * n.r, n.y + Math.sin(a) * n.r, a, 16 + n.r * 0.9, 0);
+  }
+  return { seg, tips, node: n.i, major: n.major };
+});
+
+/* ══ 4 · CAMERA AND LAYERS ═══════════════════════════════════════════════════ */
+const root = document.getElementById('brain');
+const cWeft = document.getElementById('weft'), cTis = document.getElementById('tissue');
+const cTra = document.getElementById('traffic'), camG = document.getElementById('cam');
+const gT = cTis.getContext('2d'), gR = cTra.getContext('2d');
+const cam = { tx:0, ty:0, z:1 }, ZMIN = 0.4, ZMAX = 3.4;
+let W = 0, H = 0, dpr = 1;
+
+/* Quality ladder. The map should fit the machine rather than run badly on it.
+   dprCap is the biggest lever by a distance -- fill is quadratic in it, so
+   2.0 -> 1.5 is ~44% fewer pixels for very little visible change on soft art.
+   `still` is the reduced-motion answer as well as the slow-machine one.
+   SKILL.md §11.3. Cycle with Q; the readout shows which tier is live. */
+const TIERS = [
+  { name:'still',  dprCap:1.0,  traffic:0.00, glow:0.40, strands:1 },
+  { name:'plain',  dprCap:1.25, traffic:0.20, glow:0.55, strands:2 },
+  { name:'high',   dprCap:1.5,  traffic:0.30, glow:0.80, strands:2 },
+  { name:'full',   dprCap:2.0,  traffic:0.35, glow:1.00, strands:3 },
+];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tier = reduced ? 0 : 3;
+const Q = () => TIERS[tier];
+const off = N.map(() => [0, 0]);          /* live displacement from home */
+const tgt = N.map(() => null);            /* focus-ring target, when open */
+let focus = null;
+
+function fit() {
+  const r = root.getBoundingClientRect(); if (!r.width) return false;
+  dpr = Math.min(Q().dprCap, devicePixelRatio || 1); W = r.width; H = r.height;
+  for (const c of [cTis, cTra]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+                                  c.style.width = W + 'px'; c.style.height = H + 'px'; }
+  const s = Math.min(W / VW, H / VH) * 0.94;
+  cam.z = s; cam.tx = (W / s - VW) / 2; cam.ty = (H / s - VH) / 2;
+  weft && weft.resize(W, H, dpr);
+  return true;
+}
+const setCam = (g) => g.setTransform(cam.z * dpr, 0, 0, cam.z * dpr,
+                                     cam.tx * cam.z * dpr, cam.ty * cam.z * dpr);
+const toWorld = (ev) => { const r = root.getBoundingClientRect();
+  return [(ev.clientX - r.left) / cam.z - cam.tx, (ev.clientY - r.top) / cam.z - cam.ty]; };
+const syncSvg = () => camG.setAttribute('transform',
+  `matrix(${cam.z},0,0,${cam.z},${cam.tx * cam.z},${cam.ty * cam.z})`);
+
+/* ══ 5 · THE WEFT — wires and dendrites on the GPU ═══════════════════════════
+   Both are fixed in world space and only ever TRANSLATE, so the geometry is
+   uploaded once and the vertex shader displaces each vertex by its body's
+   offset. A frame is two uniform arrays and two draw calls. See
+   references/webgl-weft.md for why this matters and how to extend it. */
+const weft = (() => {
+  const gl = cWeft.getContext('webgl2', { alpha:true, premultipliedAlpha:true,
+                                          antialias:false, depth:false });
+  if (!gl) return null;
+  const v3 = (c) => c.map((x) => x / 255).join(',');
+  const HEAD = `#version 300 es
+precision highp float;
+uniform vec2 uPos[${N.length}];
+uniform vec2 uOff[${N.length}];
+uniform vec3 uCam;            /* tx, ty, z */
+uniform vec2 uView; uniform float uDpr; uniform float uK;
+vec2 toDev(vec2 w){ return (w + uCam.xy) * uCam.z * uDpr; }
+vec4 toClip(vec2 d){ vec2 v = uView * uDpr; vec2 c = (d/v)*2.0 - 1.0; return vec4(c.x, -c.y, 0.0, 1.0); }
+`;
+  /* A wire is a quadratic between two bodies, offset sideways per strand. */
+  const WIRE_VS = HEAD + `
+in vec4 a0;  /* idxA, idxB, t, side */
+in vec4 a1;  /* strand, strands, bow, major */
+out float vEdge; out float vHalf; out vec4 vCol;
+vec2 curve(vec2 A, vec2 B, float bow, float s, float n, float t){
+  vec2 d = B - A; float len = max(length(d), 1.0);
+  vec2 nrm = vec2(-d.y, d.x) / len;
+  vec2 c = A + d*0.5 + nrm*bow;
+  float m = 1.0 - t;
+  vec2 p = m*m*A + 2.0*m*t*c + t*t*B;
+  float env = pow(max(sin(3.14159*t), 0.0), 0.7);
+  return p + nrm * env * (s - (n-1.0)*0.5) * 3.4;
+}
+void main(){
+  vec2 A = uPos[int(a0.x)], B = uPos[int(a0.y)];
+  float t = a0.z, side = a0.w, s = a1.x, n = a1.y, bow = a1.z, major = a1.w;
+  vec2 p  = curve(A,B,bow,s,n,t);
+  vec2 pa = curve(A,B,bow,s,n,max(t-0.01,0.0));
+  vec2 pb = curve(A,B,bow,s,n,min(t+0.01,1.0));
+  vec2 dir = pb - pa; dir = length(dir) > 1e-6 ? normalize(dir) : vec2(1.0,0.0);
+  vec2 nrm = vec2(-dir.y, dir.x);
+  float wpx = max(0.9 * uCam.z * uDpr, 1.0);
+  float aScale = min(0.9 * uCam.z * uDpr, 1.0);
+  vCol = vec4(mix(vec3(${v3(PALETTE.major)}), vec3(${v3(PALETTE.minor)}), major),
+              0.30 * aScale * uK);
+  float hw = wpx*0.5, f = 0.75; vHalf = hw; vEdge = side*(hw+f);
+  gl_Position = toClip(toDev(p) + nrm*(side*(hw+f)));
+}`;
+  /* A dendrite is a fixed shape that only translates with its body. */
+  const ARB_VS = HEAD + `
+in vec4 b0;  /* x, y, side, gen */
+in vec4 b1;  /* tangent x, tangent y, phase, major */
+in float b2; /* body index */
+out float vEdge; out float vHalf; out vec4 vCol;
+void main(){
+  vec2 p = b0.xy + uOff[int(b2)];
+  vec2 nrm = vec2(-b1.y, b1.x);
+  float hum = 0.55 + 0.45 * sin(b1.z);
+  float alpha = (b0.w < 0.5 ? 0.20 : 0.13) * hum * uK;
+  float w = b0.w < 0.5 ? 0.9 : 0.6;
+  float wpx = max(w * uCam.z * uDpr, 1.0);
+  vCol = vec4(mix(vec3(${v3(PALETTE.major)}), vec3(${v3(PALETTE.minor)}), b1.w),
+              alpha * min(w * uCam.z * uDpr, 1.0));
+  float hw = wpx*0.5, f = 0.75; vHalf = hw; vEdge = b0.z*(hw+f);
+  gl_Position = toClip(toDev(p) + nrm*(b0.z*(hw+f)));
+}`;
+  const FS = `#version 300 es
+precision highp float;
+in float vEdge; in float vHalf; in vec4 vCol; out vec4 frag;
+void main(){
+  float cover = clamp(vHalf + 0.5 - abs(vEdge), 0.0, 1.0);
+  float a = vCol.a * cover;
+  frag = vec4(vCol.rgb * a, a);        /* premultiplied */
+}`;
+  const sh = (type, src, what) => { const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(what, gl.getShaderInfoLog(s)); return null; }
+    return s; };
+  const link = (vs, fs, what) => { const a = sh(gl.VERTEX_SHADER, vs, what), b = sh(gl.FRAGMENT_SHADER, fs, what);
+    if (!a || !b) return null; const p = gl.createProgram();
+    gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn(what, gl.getProgramInfoLog(p)); return null; }
+    return p; };
+  const progW = link(WIRE_VS, FS, 'wires'), progA = link(ARB_VS, FS, 'arbors');
+  if (!progW || !progA) return null;
+  const U = (p) => { const u = {}; for (const k of ['uPos','uOff','uCam','uView','uDpr','uK'])
+    u[k] = gl.getUniformLocation(p, k); return u; };
+  const uW = U(progW), uA = U(progA);
+  const buf = (prog, name, arr, size) => { const l = gl.getAttribLocation(prog, name);
+    if (l < 0) return; const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); };
+  const idx = (ix) => { const b = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(ix), gl.STATIC_DRAW); };
+  const ribbon = (out, base, pts) => { for (let i = 0; i < pts - 1; i++) {
+    const o = base + i*2; out.push(o, o+1, o+2, o+1, o+3, o+2); } };
+
+  const STEPS = 14;
+  const A0 = [], A1 = [], IW = []; let base = 0;
+  for (const e of E) for (let s = 0; s < e.strands; s++) {
+    for (let i = 0; i <= STEPS; i++) for (const side of [-1, 1]) {
+      A0.push(e.a, e.b, i / STEPS, side);
+      A1.push(s, e.strands, e.bow, (N[e.a].major && N[e.b].major) ? 0 : 1);
+    }
+    ribbon(IW, base, STEPS + 1); base += (STEPS + 1) * 2;
+  }
+  const vaoW = gl.createVertexArray(); gl.bindVertexArray(vaoW);
+  buf(progW, 'a0', A0, 4); buf(progW, 'a1', A1, 4); idx(IW);
+
+  const B0 = [], B1 = [], B2 = [], IA = []; base = 0;
+  const TESS = 3;
+  for (const A of ARBORS) for (const q of A.seg) {
+    for (let i = 0; i <= TESS; i++) {
+      const t = i / TESS, m = 1 - t;
+      const px = m*m*q[0] + 2*m*t*q[2] + t*t*q[4];
+      const py = m*m*q[1] + 2*m*t*q[3] + t*t*q[5];
+      let tx = 2*m*(q[2]-q[0]) + 2*t*(q[4]-q[2]);
+      let ty = 2*m*(q[3]-q[1]) + 2*t*(q[5]-q[3]);
+      const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
+      for (const side of [-1, 1]) { B0.push(px, py, side, q[6]); B1.push(tx, ty, q[7], A.major ? 0 : 1); B2.push(A.node); }
+    }
+    ribbon(IA, base, TESS + 1); base += (TESS + 1) * 2;
+  }
+  const vaoA = gl.createVertexArray(); gl.bindVertexArray(vaoA);
+  buf(progA, 'b0', B0, 4); buf(progA, 'b1', B1, 4); buf(progA, 'b2', B2, 1); idx(IA);
+  gl.bindVertexArray(null);
+  gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);      /* premultiplied source-over */
+
+  const pos = new Float32Array(N.length * 2), offA = new Float32Array(N.length * 2);
+  return {
+    pos, off: offA,
+    resize(w, h, d) { const W2 = Math.max(1, Math.round(w*d)), H2 = Math.max(1, Math.round(h*d));
+      if (cWeft.width !== W2) cWeft.width = W2; if (cWeft.height !== H2) cWeft.height = H2;
+      cWeft.style.width = w + 'px'; cWeft.style.height = h + 'px'; gl.viewport(0, 0, W2, H2); },
+    draw(k) {
+      gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+      for (const [p, u, vao, n] of [[progW, uW, vaoW, IW.length], [progA, uA, vaoA, IA.length]]) {
+        gl.useProgram(p);
+        gl.uniform2fv(u.uPos, pos); gl.uniform2fv(u.uOff, offA);
+        gl.uniform3f(u.uCam, cam.tx, cam.ty, cam.z);
+        gl.uniform2f(u.uView, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uK, k);
+        gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, 0);
+      }
+      gl.bindVertexArray(null);
+    },
+  };
+})();
+if (!weft) cWeft.style.display = 'none';
+
+/* ══ 6 · LABELS (SVG) ════════════════════════════════════════════════════════ */
+const ndEl = {}, lastT = {};
+camG.innerHTML = N.map((n) => {
+  const hit = Math.max(12, n.r * 1.1 + 6);
+  return `<g class="nd ${n.major ? 'big' : 'small'}" data-id="${n.id}">
+    <circle class="hit" cx="${n.x}" cy="${n.y}" r="${hit.toFixed(1)}"/>
+    <text x="${n.x}" y="${(n.y + n.r + 14).toFixed(1)}"${n.major ? ' style="font-size:12.5px"' : ''}>${n.label}</text>
+  </g>`;
+}).join('');
+for (const el of camG.querySelectorAll('.nd')) ndEl[el.dataset.id] = el;
+
+/* ══ 7 · TRAFFIC — signals, pulses, heat ═════════════════════════════════════
+   A charge travels a dendrite or crosses a wire, leaves warmth behind it, and
+   the tip it reaches lights. SKILL.md §7. Everything here is sized in WORLD
+   units, so it is capped in DEVICE pixels — otherwise every effect swells with
+   the camera and the fill cost grows with the square of the zoom. */
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+const sig = [], pulses = [], heat = new Map();
+let nextSig = 0.3, nextPulse = 0.8;
+const rnd = rng(20260809);
+
+function stepTraffic(dt, q) {
+  nextSig -= dt * q; nextPulse -= dt * q;
+  if (nextSig <= 0 && sig.length < 24) {
+    nextSig = 0.05 + rnd() * 0.22;
+    const A = ARBORS[(rnd() * ARBORS.length) | 0];
+    if (A.tips.length) sig.push({ a: A, k: A.tips[(rnd() * A.tips.length) | 0],
+                                  t: 0, speed: 1.4 + rnd() * 2.2, life: 1 });
+  }
+  if (nextPulse <= 0 && pulses.length < 8) {
+    nextPulse = 0.35 + rnd() * 0.9;
+    pulses.push({ e: E[(rnd() * E.length) | 0], t: 0, speed: 0.5 + rnd() * 0.6 });
+  }
+  for (let i = sig.length - 1; i >= 0; i--) { const S = sig[i];
+    S.t += dt * S.speed; if (S.t >= 1) { heat.set(S.a.node + ':' + S.k, 1.15); sig.splice(i, 1); } }
+  for (let i = pulses.length - 1; i >= 0; i--) { const P = pulses[i];
+    P.t += dt * P.speed; if (P.t > 1.2) pulses.splice(i, 1); }
+}
+
+function drawTraffic(g, dt, q) {
+  const m = g.getTransform(), px = Math.hypot(m.a, m.b) || 1;
+  const capR = 30 / px, capW = 6 / px;                 /* device-pixel caps */
+  /* only what is on screen: at high zoom most of the map is not */
+  const vx0 = -m.e/m.a, vx1 = (cTra.width - m.e)/m.a;
+  const vy0 = -m.f/m.d, vy1 = (cTra.height - m.f)/m.d;
+  const off_ = (x0,y0,x1,y1,p) => Math.max(x0,x1) < vx0-p || Math.min(x0,x1) > vx1+p
+                               || Math.max(y0,y1) < vy0-p || Math.min(y0,y1) > vy1+p;
+  g.lineCap = 'round';
+
+  for (const [key, v] of heat) {                        /* the cooling trail */
+    const nv = v - dt * 0.9; if (nv <= 0.02) { heat.delete(key); continue; }
+    heat.set(key, nv);
+    const cut = key.indexOf(':'), A = ARBORS[+key.slice(0, cut)], q0 = A.seg[+key.slice(cut+1)];
+    if (!q0) { heat.delete(key); continue; }
+    const o = off[A.node];
+    if (off_(q0[0]+o[0], q0[1]+o[1], q0[4]+o[0], q0[5]+o[1], capR)) continue;
+    const C = A.major ? PALETTE.major : PALETTE.minor;
+    g.beginPath(); g.moveTo(q0[0]+o[0], q0[1]+o[1]);
+    g.quadraticCurveTo(q0[2]+o[0], q0[3]+o[1], q0[4]+o[0], q0[5]+o[1]);
+    g.strokeStyle = rgba(C, Math.min(0.85, nv * 0.8) * q);
+    g.lineWidth = Math.min(0.9 + 1.4 * Math.min(1, nv), capW); g.stroke();
+    if (nv > 0.3) {                                     /* the tip catches */
+      const r2 = Math.min(2 + 6 * Math.min(1, nv), capR);
+      const gr = g.createRadialGradient(q0[4]+o[0], q0[5]+o[1], 0, q0[4]+o[0], q0[5]+o[1], r2);
+      gr.addColorStop(0, rgba(C, 0.45 * nv * q)); gr.addColorStop(1, rgba(C, 0));
+      g.fillStyle = gr; g.beginPath(); g.arc(q0[4]+o[0], q0[5]+o[1], r2, 0, 6.2832); g.fill();
+    }
+  }
+  for (const S of sig) {                                /* charges in flight */
+    const A = S.a, o = off[A.node], q0 = A.seg[S.k];
+    if (off_(q0[0]+o[0], q0[1]+o[1], q0[4]+o[0], q0[5]+o[1], capR)) continue;
+    const C = A.major ? PALETTE.major : PALETTE.minor;
+    const at = (t) => { const mm = 1-t; return [
+      mm*mm*(q0[0]+o[0]) + 2*mm*t*(q0[2]+o[0]) + t*t*(q0[4]+o[0]),
+      mm*mm*(q0[1]+o[1]) + 2*mm*t*(q0[3]+o[1]) + t*t*(q0[5]+o[1])]; };
+    let prev = at(Math.min(1, S.t));
+    for (let k2 = 1; k2 <= 6; k2++) {                   /* a short fading tail */
+      const t2 = S.t - 0.22 * k2 / 6; if (t2 <= 0) break;
+      const p = at(t2);
+      g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]);
+      g.strokeStyle = rgba(C, Math.pow(1 - k2/6, 1.6) * 0.8 * q);
+      g.lineWidth = Math.min(0.6 + 1.1 * (1 - k2/6), capW); g.stroke();
+      prev = p;
+    }
+    const Hd = at(Math.min(1, S.t)), rr = Math.min(4, capR);
+    const gr = g.createRadialGradient(Hd[0], Hd[1], 0, Hd[0], Hd[1], rr);
+    gr.addColorStop(0, rgba(C, 0.7 * q)); gr.addColorStop(1, rgba(C, 0));
+    g.fillStyle = gr; g.beginPath(); g.arc(Hd[0], Hd[1], rr, 0, 6.2832); g.fill();
+  }
+  for (const P of pulses) {                             /* a breath along a wire */
+    const e = P.e, a = N[e.a], b = N[e.b], oa = off[e.a], ob = off[e.b];
+    const A = [a.x+oa[0], a.y+oa[1]], B = [b.x+ob[0], b.y+ob[1]];
+    if (off_(A[0], A[1], B[0], B[1], Math.abs(e.bow) + capR)) continue;
+    const C = (a.major && b.major) ? PALETTE.major : PALETTE.minor;
+    const d = [B[0]-A[0], B[1]-A[1]], len = Math.hypot(d[0], d[1]) || 1;
+    const nx = -d[1]/len, ny = d[0]/len;
+    const cx = A[0]+d[0]*0.5+nx*e.bow, cy = A[1]+d[1]*0.5+ny*e.bow;
+    const at = (t) => { const m2 = 1-t; return [m2*m2*A[0]+2*m2*t*cx+t*t*B[0],
+                                                m2*m2*A[1]+2*m2*t*cy+t*t*B[1]]; };
+    const tt = Math.min(1, P.t); let prev = at(tt);
+    for (let k2 = 1; k2 <= 8; k2++) {
+      const t2 = tt - 0.26 * k2 / 8; if (t2 <= 0) break;
+      const p = at(t2);
+      g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]);
+      g.strokeStyle = rgba(C, Math.pow(1 - k2/8, 1.6) * 0.55 * q);
+      g.lineWidth = Math.min(0.7 + 1.0 * (1 - k2/8), capW); g.stroke();
+      prev = p;
+    }
+    const Hd = at(tt), rr = Math.min(5, capR);
+    const gr = g.createRadialGradient(Hd[0], Hd[1], 0, Hd[0], Hd[1], rr);
+    gr.addColorStop(0, rgba(C, 0.6 * q)); gr.addColorStop(1, rgba(C, 0));
+    g.fillStyle = gr; g.beginPath(); g.arc(Hd[0], Hd[1], rr, 0, 6.2832); g.fill();
+  }
+}
+
+/* ══ 8 · BODIES (Canvas2D) ═══════════════════════════════════════════════════
+   Built once per body and cached: the drawing never changes, only where it sits
+   and how bright it is. Draw at the origin and translate, so the gradients are
+   position-independent and can be reused. SKILL.md §11. */
+const kit = [];
+function bodyKit(n) {
+  const C = n.major ? PALETTE.major : PALETTE.minor;
+  const halo = gT.createRadialGradient(0, 0, 0, 0, 0, n.glow);
+  halo.addColorStop(0,    rgba(C, 0.22));
+  halo.addColorStop(0.35, rgba(C, 0.08));
+  halo.addColorStop(1,    rgba(C, 0));
+  const core = gT.createRadialGradient(0, 0, 0, 0, 0, n.r);
+  core.addColorStop(0,   rgba([255,255,255], 0.95));
+  core.addColorStop(0.4, rgba(C, 0.85));
+  core.addColorStop(1,   rgba(C, 0.22));
+  return { halo, core, ring: rgba(C, 0.5) };
+}
+function drawBody(g, i, k) {
+  const n = N[i], K = kit[i] || (kit[i] = bodyKit(n)), o = off[i];
+  const pa = g.globalAlpha;
+  g.save(); g.translate(n.x + o[0], n.y + o[1]); g.globalAlpha = pa * k;
+  g.fillStyle = K.halo; g.beginPath(); g.arc(0, 0, n.glow, 0, 6.2832); g.fill();
+  g.fillStyle = K.core; g.beginPath(); g.arc(0, 0, n.r, 0, 6.2832); g.fill();
+  g.lineWidth = Math.max(0.6, n.r * 0.05); g.strokeStyle = K.ring;
+  g.beginPath(); g.arc(0, 0, n.r, 0, 6.2832); g.stroke();
+  g.restore(); g.globalAlpha = pa;
+}
+
+/* ══ 9 · PHYSICS — springs, and the focus ring ═══════════════════════════════
+   A spring rests at the distance the layout actually placed its two bodies, so
+   the web sits still until something pulls it. SKILL.md §5. */
+const springs = E.map((e) => [e.a, e.b, Math.hypot(N[e.b].x - N[e.a].x, N[e.b].y - N[e.a].y)]);
+let dragging = null, armed = null, panning = null, down = null, captured = false;
+
+function relax(dt, rdt) {
+  if (focus !== null) {                       /* the ring is the authority */
+    const ease = Math.min(1, 1 - Math.exp(-2.6 * rdt));
+    let m = 0;
+    for (let i = 0; i < N.length; i++) {
+      if (i === dragging) continue;
+      const T = tgt[i] || [0, 0];
+      const dx = (T[0] - off[i][0]) * ease, dy = (T[1] - off[i][1]) * ease;
+      off[i][0] += dx; off[i][1] += dy; m = Math.max(m, Math.abs(dx) + Math.abs(dy));
+    }
+    return dragging !== null ? 1 : m;
+  }
+  let moved = 0;
+  const kf = Math.min(0.5, dt * 5.2);
+  for (const [a, b, rest] of springs) {
+    const ax = N[a].x + off[a][0], ay = N[a].y + off[a][1];
+    const bx = N[b].x + off[b][0], by = N[b].y + off[b][1];
+    const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1;
+    const f = (d - rest) * kf * 0.06, fx = dx/d*f, fy = dy/d*f;
+    if (a !== dragging) { off[a][0] += fx; off[a][1] += fy; }
+    if (b !== dragging) { off[b][0] -= fx; off[b][1] -= fy; }
+  }
+  /* Damping per SECOND, not per frame — otherwise a low frame rate leaves the
+     map twitching for far longer than it should. */
+  const decay = Math.pow(0.988, dt * 120);
+  for (let i = 0; i < N.length; i++) {
+    if (i === dragging) continue;
+    const bx = off[i][0], by = off[i][1];
+    off[i][0] *= decay; off[i][1] *= decay;
+    moved = Math.max(moved, Math.abs(off[i][0]-bx) + Math.abs(off[i][1]-by));
+  }
+  return moved;
+}
+
+function setFocus(id) {
+  focus = id;
+  root.dataset.focus = id == null ? '' : id;
+  if (id == null) { for (let i = 0; i < N.length; i++) tgt[i] = null; return; }
+  const c = BY[id], ring = ADJ[c.i].filter((v, i2, arr) => arr.indexOf(v) === i2);
+  const cx = VW/2, cy = VH/2, RX = VW*0.26, RY = VH*0.26;
+  tgt[c.i] = [cx - c.x, cy - c.y];
+  ring.forEach((j, k) => {
+    const a = (k / ring.length) * 6.2832 - Math.PI/2;
+    tgt[j] = [cx + Math.cos(a)*RX - N[j].x, cy + Math.sin(a)*RY - N[j].y];
+  });
+  const inRing = new Set([c.i, ...ring]);
+  for (let i = 0; i < N.length; i++) if (!inRing.has(i)) {
+    const dx = N[i].x - cx, dy = N[i].y - cy, d = Math.hypot(dx, dy) || 1;
+    tgt[i] = [dx/d * VW*0.62 + cx - N[i].x, dy/d * VW*0.62 + cy - N[i].y];
+  }
+  /* fly the camera to the ring, in fit-relative terms */
+  const fitZ = Math.min(W/VW, H/VH) * 0.94;
+  cam.z = Math.min(ZMAX, fitZ * 1.35);
+  cam.tx = W/(2*cam.z) - cx; cam.ty = H/(2*cam.z) - cy;
+  syncSvg();
+}
+
+/* ══ 10 · POINTER ════════════════════════════════════════════════════════════ */
+/* Two paths open a body: a manual double-press (which covers touch) and the
+   native dblclick. Both fire for one gesture, so openBody latches on id+time —
+   without it the second path toggles the body straight back shut. */
+let lastTap = { id:null, t:0 }, lastOpen = { id:null, t:0 };
+function openBody(id) {
+  const now = performance.now();
+  if (id === lastOpen.id && now - lastOpen.t < 400) return;
+  lastOpen = { id, t: now };
+  setFocus(id === focus ? null : id);
+}
+root.addEventListener('dblclick', (e) => {
+  const g = e.target.closest('.nd');
+  if (g && g.dataset.id) openBody(g.dataset.id);
+});
+root.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const g = e.target.closest('.nd'); const id = g && g.dataset.id;
+  down = [e.clientX, e.clientY]; captured = false;
+  if (id) {
+    const now = performance.now();
+    if (lastTap.id === id && now - lastTap.t < 500) {     /* double-press opens */
+      lastTap = { id:null, t:0 }; armed = null; down = null;
+      openBody(id); return;
+    }
+    lastTap = { id, t: now };
+    armed = { kind:'node', i: BY[id].i };
+  } else { lastTap = { id:null, t:0 }; armed = { kind:'pan' }; }
+  /* No preventDefault here: it suppresses the compatibility events that click
+     and dblclick derive from. user-select and touch-action already do the job. */
+});
+addEventListener('pointermove', (e) => {
+  if (armed && !captured && down) {
+    if (Math.abs(e.clientX-down[0]) + Math.abs(e.clientY-down[1]) < 4) return;
+    captured = true;
+    if (e.pointerId != null) { try { root.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (armed.kind === 'node') { dragging = armed.i; root.style.cursor = 'grabbing'; }
+    else { const w = toWorld({ clientX: down[0], clientY: down[1] }); panning = w; root.style.cursor = 'grabbing'; }
+  }
+  if (dragging !== null) {
+    const m = toWorld(e);
+    /* The elastic limit is measured from where the body RESTS. At the top level
+       that is its home; in an opened view the ring has moved it. Measuring from
+       home would exceed the limit before the gesture began. */
+    const A = (focus !== null && tgt[dragging]) || [0, 0];
+    let dx = m[0] - N[dragging].x - A[0], dy = m[1] - N[dragging].y - A[1];
+    const d = Math.hypot(dx, dy), LIM = 260;
+    if (d > LIM) { const t2 = LIM + (d - LIM) * 0.18; dx *= t2/d; dy *= t2/d; }
+    off[dragging][0] = A[0] + dx; off[dragging][1] = A[1] + dy;
+  } else if (panning) {
+    const r = root.getBoundingClientRect();
+    cam.tx = (e.clientX - r.left)/cam.z - panning[0];
+    cam.ty = (e.clientY - r.top)/cam.z - panning[1];
+    syncSvg();
+  }
+});
+addEventListener('pointerup', (e) => {
+  const wasClick = down && !captured
+    && Math.abs(e.clientX-down[0]) + Math.abs(e.clientY-down[1]) < 5;
+  if (wasClick && focus != null && !(e.target.closest && e.target.closest('.nd'))) setFocus(null);
+  armed = null; down = null; captured = false; dragging = null; panning = null;
+  root.style.cursor = '';
+});
+root.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = root.getBoundingClientRect();
+  const sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const wx = sx/cam.z - cam.tx, wy = sy/cam.z - cam.ty;
+  const z2 = Math.max(ZMIN, Math.min(ZMAX, cam.z * Math.pow(0.9988, e.deltaY)));
+  if (z2 === cam.z) return;
+  cam.z = z2; cam.tx = sx/z2 - wx; cam.ty = sy/z2 - wy;
+  syncSvg();
+}, { passive:false });
+
+/* ══ 11 · READOUT AND THE TRAFFIC DIAL ═══════════════════════════════════════
+   The traffic stands down by itself for the gestures that cost most, and the
+   dial is a ceiling over that. SKILL.md §11. */
+const dbg = document.createElement('div'); dbg.id = 'dbg'; document.body.appendChild(dbg);
+const titleEl = document.querySelector('.title'), hudEl = document.querySelector('.hud');
+let hudMode = 0, fps = 60, msAvg = 16.7, jsAvg = 0;
+let trafficBase = Q().traffic, trafficQ = trafficBase, trafficHold = null;
+const AUTO_Z = 1.4, AUTO_NEAR = 0.10, AUTO_FAR = 0.05, AUTO_OPEN = 0.25;
+let lastM = 0, camSig = 0, camMoving = false;
+const settled = () => lastM <= 40 && !camMoving;
+function autoTarget() {
+  if (dragging !== null || (armed && armed.kind === 'node'))
+    return focus != null ? AUTO_FAR : (cam.z > AUTO_Z ? AUTO_FAR : AUTO_NEAR);
+  if (focus != null) return settled() ? AUTO_OPEN : AUTO_FAR;
+  return null;
+}
+function applyTraffic() {
+  const auto = autoTarget();
+  if (auto === null) trafficHold = null;
+  trafficQ = auto === null ? trafficBase
+           : (trafficHold === null ? Math.min(trafficBase, auto) : trafficHold);
+}
+const step5 = (v) => Math.max(0, Math.min(1, Math.round(v * 20) / 20));
+function paintDbg() {
+  if (hudMode === 2) return;
+  if (hudMode === 1) { dbg.textContent = fps.toFixed(0) + ' fps'; return; }
+  dbg.textContent = `${fps.toFixed(0)} fps  ${msAvg.toFixed(1)} ms   js ${jsAvg.toFixed(2)}`
+    + `\ntraffic ${Math.round(trafficQ*100)}%`
+    + (trafficQ === trafficBase ? '' : ` of ${Math.round(trafficBase*100)}`)
+    + `  z${cam.z.toFixed(2)}\nquality ${Q().name} (dpr ${dpr.toFixed(2)})`
+    + `\nD readout · T traffic · Q quality`;
+}
+function setChrome(m) {
+  hudMode = m;
+  dbg.style.display = m === 2 ? 'none' : 'block';
+  dbg.style.fontSize = m === 1 ? '11px' : '9px';
+  titleEl.style.display = m === 2 ? 'none' : '';
+  hudEl.style.display = m === 2 ? 'none' : '';
+  paintDbg();
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { setFocus(null); }
+  else if (e.key === 'd' || e.key === 'D') setChrome((hudMode + 1) % 3);
+  else if (e.key === 't' || e.key === 'T') {
+    const auto = autoTarget(), d = e.shiftKey ? 0.05 : -0.05;
+    if (auto === null) trafficBase = step5(trafficBase + d);
+    else trafficHold = step5((trafficHold === null ? Math.min(trafficBase, auto) : trafficHold) + d);
+    applyTraffic(); paintDbg();
+  }
+  else if (e.key === 'q' || e.key === 'Q') {
+    /* Show the tier and let the person override it. They know things the
+       machine does not -- that it is on battery, that the fan is loud, that
+       they are about to screen-record it. */
+    tier = (tier + (e.shiftKey ? TIERS.length - 1 : 1)) % TIERS.length;
+    trafficBase = Q().traffic;
+    fit(); syncSvg(); applyTraffic(); paintDbg();
+  }
+});
+
+/* ══ 12 · THE FRAME ══════════════════════════════════════════════════════════ */
+let last = performance.now(), repaint = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!W && !fit()) return;
+  const jsT0 = performance.now();
+  const rdt = Math.min(0.5, (now - last) / 1000);
+  const dt = Math.min(0.05, rdt); last = now;
+
+  msAvg += (dt*1000 - msAvg) * 0.12; fps = 1000 / Math.max(0.1, msAvg);
+  const mv = relax(dt, rdt);
+  lastM = mv / Math.max(dt, 1/600);
+  const sg = cam.z*1000 + cam.tx + cam.ty;
+  camMoving = Math.abs(sg - camSig) > 0.01; camSig = sg;
+  applyTraffic();
+
+  const k = focus == null ? 1 : 0.4;            /* everything else steps back */
+  if (weft) {
+    for (let i = 0; i < N.length; i++) {
+      weft.pos[i*2] = N[i].x + off[i][0]; weft.pos[i*2+1] = N[i].y + off[i][1];
+      weft.off[i*2] = off[i][0];          weft.off[i*2+1] = off[i][1];
+    }
+    weft.draw(k);
+  }
+  gT.setTransform(1,0,0,1,0,0); gT.clearRect(0,0,cTis.width,cTis.height); setCam(gT);
+  for (let i = 0; i < N.length; i++) {
+    const near = focus == null || BY[focus].i === i || ADJ[BY[focus].i].includes(i);
+    drawBody(gT, i, near ? 1 : 0.25);
+  }
+  gR.setTransform(1,0,0,1,0,0); gR.clearRect(0,0,cTra.width,cTra.height); setCam(gR);
+  stepTraffic(dt, trafficQ);
+  if (trafficQ > 0) drawTraffic(gR, dt, trafficQ);
+
+  for (const n of N) {                          /* labels ride their bodies */
+    const el = ndEl[n.id], o = off[n.i];
+    const t2 = (o[0] || o[1]) ? `translate(${o[0].toFixed(1)},${o[1].toFixed(1)})` : '';
+    if (lastT[n.id] === t2) continue;           /* only write what changed */
+    lastT[n.id] = t2;
+    if (t2) el.setAttribute('transform', t2); else el.removeAttribute('transform');
+  }
+
+  jsAvg += (performance.now() - jsT0 - jsAvg) * 0.12;
+  repaint += dt; if (repaint >= 0.1) { repaint = 0; paintDbg(); }
+}
+fit(); syncSvg(); setChrome(0); requestAnimationFrame(frame);
+addEventListener('resize', () => { fit(); syncSvg(); });
+})();
+</script>

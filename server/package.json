@@ -1,0 +1,25 @@
+{
+  "name": "@psyche/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test:pty": "node test-pty.js",
+    "test:terminals": "node test-terminals.js",
+    "test:tokens": "node test-tokens.js",
+    "test:queue": "node test-queue.js",
+    "test:ledger": "node test-ledger.js",
+    "test:anamnesis": "node test-anamnesis.js",
+    "test:converse": "node test-converse.js"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "express": "^5.1.0",
+    "node-pty": "^1.0.0",
+    "ws": "^8.18.3"
+  },
+  "license": "MIT"
+}

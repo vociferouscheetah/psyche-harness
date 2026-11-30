@@ -1,0 +1,432 @@
+/* ===========================================================================
+   PSYCHE — terminal.css
+   The terminal wall and the xterm.js surface inside it.
+
+     - the wall fills the viewport. It is `.focusgrid` from shell.css, given
+       leave here to eat the leftover height of a `.page--fill`.
+     - ground is #000000, glyphs are the text ladder (xtermTheme.ts), and size
+       comes from --term-size / --term-size-focus plus the user's remembered
+       per-pane adjustment.
+     - one pane may take the stage; the others dock as strips and keep
+       running. Docking is layout, never a kill.
+     - a pane is a region of black glass held by a hairline; its head and foot
+       are divided from the glass by rules, not by a lifted surface.
+
+   Colour, type and glow come from theme.css tokens. The only literals are the
+   rules' directional shadows, built from --accent-rgb.
+   =========================================================================== */
+
+/* The wall. `.focusgrid` (shell.css) supplies the 2×2 and the focus geometry;
+   this class only says "you are the instrument on this page, take the height". */
+.panewall {
+  flex: 1;
+  min-height: 0;
+}
+.panewall__alert {
+  margin: 0 0 var(--gap);
+  border-color: var(--hairline-gold);
+  flex: none;
+}
+
+@media (max-width: 820px) {
+  /* The page has released its fixed height; the wall stops fighting for it. */
+  .panewall {
+    flex: none;
+  }
+}
+
+/* -- the pane box ---------------------------------------------------------- */
+
+.pane {
+  /* A 48px head: the tracked labels and 24px controls do not fit a 34px band,
+     which is what the foot keeps. */
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr) 34px;
+  min-height: 0;
+  min-width: 0;
+  background: var(--chrome-0);
+  border: var(--hairline-w) solid var(--hairline);
+  border-radius: var(--radius);
+  /* Black box on a black page: the border is what keeps it from vanishing. */
+  box-shadow: var(--pane-edge);
+}
+.pane--attached {
+  border-color: var(--hairline-lit);
+}
+.pane--error {
+  border-color: var(--hairline-gold);
+}
+/* The pane on the stage: `.crt--focus` lights the glass from its left edge,
+   and the box border goes from hairline to lit. */
+.pane--focused {
+  border-color: var(--hairline-lit);
+}
+
+/* The head is divided from the glass by a lit rule, not a lifted surface. */
+.pane__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  min-width: 0;
+  background: var(--chrome-2);
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 8px -4px rgba(var(--accent-rgb), 0.65);
+}
+
+/* The header is the focus handle — click it and the pane takes the stage.
+   A real button, so it is reachable from the keyboard and announces its state. */
+.pane__grab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 2px;
+  background: none;
+  border: 0;
+  font-family: var(--face-mono);
+  color: inherit;
+  cursor: pointer;
+}
+.pane__label {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  white-space: nowrap;
+}
+.pane__numeral {
+  font-variant-numeric: tabular-nums;
+  color: var(--phos-dim);
+  text-shadow: var(--glow-xs);
+}
+.pane__grab:hover .pane__label,
+.pane__grab:hover .pane__numeral,
+.pane__grab[aria-pressed='true'] .pane__numeral {
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+}
+/* Dock strips are narrow: the kind replaces the two pickers as the one word
+   that says what is running in there. */
+.pane__where {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.12em;
+  color: var(--phos-faint);
+  white-space: nowrap;
+}
+
+.pane__spacer {
+  margin-left: auto;
+}
+.pane__status {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  white-space: nowrap;
+}
+.pane--attached .pane__status {
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+}
+.pane--error .pane__status,
+.pane--exited .pane__status {
+  color: var(--gold);
+}
+
+/* -- controls: hairline boxes, 24px tall so they fit inside the head ------- */
+
+.ctl {
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--phos-dim);
+  background: var(--chrome-3);
+  border: var(--hairline-w) solid var(--hairline);
+  border-radius: var(--radius);
+  height: 24px;
+  padding: 0 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ctl:hover:not(:disabled) {
+  background: var(--chrome-4);
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+  border-color: var(--hairline-lit);
+}
+.ctl:disabled {
+  color: var(--phos-ghost);
+  text-shadow: none;
+  cursor: default;
+}
+.ctl--warn {
+  color: var(--gold);
+}
+.ctl--warn:hover:not(:disabled) {
+  color: var(--gold);
+  text-shadow: var(--glow-gold);
+}
+/* A picker shows a UI value, not prose, so it takes --phos-text. */
+.ctl--select {
+  text-transform: none;
+  letter-spacing: 0.04em;
+  font-size: var(--size-mono-sm);
+  font-weight: var(--mw-body);
+  color: var(--phos-text);
+  max-width: 164px;
+  /* NOT `min-width: 0`. In a tight flex row that let the control shrink below
+     its own text and the Tokens provider picker clipped "claude" to "clauc".
+     `max-content` rather than a ch count because box-sizing is border-box, so
+     a ch figure has to cover the padding and border too and silently
+     under-sizes the moment either changes. `max-width` above still bounds it. */
+  min-width: max-content;
+  padding: 0 4px;
+  appearance: none;
+  text-align: left;
+}
+.ctl--narrow {
+  max-width: 94px;
+}
+.ctl--select option {
+  background: var(--chrome-2);
+  color: var(--phos-text);
+}
+/* The two size nudges. Square, so the pair reads as one control. */
+.ctl--icon {
+  width: 24px;
+  padding: 0;
+  font-size: var(--size-mono-sm);
+  line-height: 1;
+  text-align: center;
+}
+
+/* -- the per-pane size control -------------------------------------------- */
+
+.pane__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pane__sizeval {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--phos-dim);
+  min-width: 2ch;
+  text-align: center;
+}
+
+/* -- the docked strip ------------------------------------------------------
+   ~240–340px wide. The pickers and the size nudges do not fit and do not
+   matter there; the pip, the numeral, the status and the way back do. */
+
+.pane--docked .ctl--select,
+.pane--docked .pane__size {
+  display: none;
+}
+.pane--docked .pane__head {
+  gap: 6px;
+  padding: 0 6px;
+}
+.pane--docked .pane__foot {
+  gap: 5px;
+  padding: 0 7px;
+}
+.pane--docked .pane__path {
+  display: none;
+}
+
+/* -- the CRT surface -------------------------------------------------------
+   `.crt` (theme.css) brings the pure-black ground, the vignette and the
+   scanlines. The pane owns the box, so the glass drops its own border. */
+
+.pane__crt {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  border: 0;
+  padding: 8px 6px 8px 10px;
+  /* A docked pane's xterm is frozen at wall geometry (TerminalPane.tsx) and
+     the strip simply CROPS it — the glass must clip, never scroll the page. */
+  overflow: hidden;
+}
+/* One number, set inline by the component, drives the glyph size of both the
+   xterm canvas and everything drawn over it. Two classes deep so it wins over
+   `.crt--focus`'s own font-size — focus size is folded into the same number. */
+.pane .pane__crt {
+  font-size: var(--pane-term-size, var(--term-size));
+}
+.pane__xterm {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: 100%;
+}
+.pane__empty {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px 0 14px;
+  pointer-events: none;
+}
+/* An empty pane is one click from being a terminal — the whole glass is the
+   spawn button, so it advertises that. */
+.pane--idle .pane__crt,
+.pane--error .pane__crt {
+  cursor: pointer;
+}
+/* The empty state is drawn at the pane's own terminal size, so the size control
+   is legible before there is any output to read. */
+.pane__emptyline {
+  color: var(--phos-dim);
+  text-shadow: var(--glow-sm);
+}
+.pane__hint {
+  margin-top: 10px;
+  font-size: var(--size-mono-sm);
+  line-height: 1.5;
+  color: var(--phos-faint);
+  text-shadow: none;
+}
+.pane--docked .pane__hint {
+  display: none;
+}
+
+/* The foot is the same black as the glass, divided from it by a rule. */
+.pane__foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--chrome-0);
+  border-top: var(--hairline-w) solid var(--hairline);
+  box-shadow: 0 -1px 8px -5px rgba(var(--accent-rgb), 0.55);
+  font-size: var(--size-eyebrow);
+}
+/* The foot reads in the text ladder; only an error takes the emphasis
+   channel. */
+.pane__k {
+  color: var(--phos-faint);
+}
+.pane__v {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--mw-strong);
+  color: var(--phos-dim);
+  text-shadow: var(--glow-xs);
+}
+.pane__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.pane__err {
+  color: var(--gold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===========================================================================
+   xterm.js inside the pane
+   Under the DOM renderer the glow is a CSS text-shadow on real glyphs; under
+   WebGL (TerminalPane's default, below) it is a filter on the canvas.
+   =========================================================================== */
+
+.pane__xterm .xterm {
+  height: 100%;
+  padding: 0;
+}
+.pane__xterm .xterm-viewport {
+  background: transparent !important;
+  scrollbar-width: thin;
+}
+.pane__xterm .xterm-screen {
+  z-index: 1;
+}
+
+/* `--glow-term` rather than `--glow-sm`: a terminal rewrites every glyph it
+   owns several times a second, and the wide layers of the general stacks are
+   priced for text that paints once. */
+.pane__xterm .xterm-rows {
+  text-shadow: var(--glow-term);
+}
+/* The pane on the stage takes the focus rung. */
+.pane--focused .pane__xterm .xterm-rows {
+  text-shadow: var(--glow-term-focus);
+}
+
+/* The block cursor's halo. `--cursor-glow` exists for this and for nothing
+   else. */
+.pane__xterm .xterm-cursor-block,
+.pane__xterm .xterm-cursor.xterm-cursor-block {
+  box-shadow: var(--cursor-glow);
+}
+
+/* -- the WebGL renderer -----------------------------------------------------
+   TerminalPane mounts xterm's WebGL addon and marks the host `is-webgl`. The
+   glyphs are then pixels in a canvas: there are no rows to text-shadow, so the
+   glow becomes a FILTER on the canvas layer — the same stack as drop-shadows
+   (theme.css), composited on the GPU once per repaint instead of
+   re-rasterised per glyph run. The canvas is cleared to transparent
+   (allowTransparency + a #00000000 ground) so the shadow is of the glyphs and
+   the black under them stays the pane's own. */
+.pane__xterm.is-webgl .xterm-rows {
+  text-shadow: none;
+}
+.pane__xterm.is-webgl .xterm-screen {
+  filter: var(--glow-term-filter);
+}
+.pane--focused .pane__xterm.is-webgl .xterm-screen {
+  filter: var(--glow-term-focus-filter);
+}
+
+/* -- the header readout on the Terminals page ------------------------------ */
+
+.paneline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+}
+.paneline__cap {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.paneline__slot {
+  width: 9px;
+  height: 9px;
+  background: var(--chrome-3);
+  border: var(--hairline-w) solid var(--hairline);
+}
+.paneline__slot.is-live {
+  background: var(--accent-fill);
+  border-color: transparent;
+  box-shadow: var(--bloom-sm);
+}
+.paneline .btn {
+  padding: 4px 10px;
+  font-size: var(--size-eyebrow);
+}
+
+/* At the stacked breakpoint the meta row wraps rather than pushing the title. */
+@media (max-width: 820px) {
+  .paneline {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

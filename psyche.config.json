@@ -1,0 +1,31 @@
+{
+  "vaults": [
+    { "name": "vault", "path": "./vault", "sensitive": false }
+  ],
+  "projects": [
+    { "name": "psyche", "path": "." },
+    { "name": "vault", "path": "./vault" }
+  ],
+  "profiles": [
+    { "name": "opus",   "label": "Claude (Opus 5.5)",  "harness": "claude", "model": "claude-opus-5-5",       "effort": "max",   "tier": "frontier" },
+    { "name": "fable",  "label": "Claude (Fable 5.2)", "harness": "claude", "model": "claude-fable-5-2",      "effort": "max",   "tier": "frontier" },
+    { "name": "argon",  "label": "Gemini (Argon)",     "harness": "agy",    "model": "gemini-4-argon-high",                      "tier": "frontier" },
+    { "name": "grok",   "label": "Grok (4.7)",         "harness": "grok",   "model": "grok-4.7",              "effort": "xhigh", "tier": "frontier" },
+    { "name": "sonnet", "label": "Claude (Sonnet 5.5)","harness": "claude", "model": "claude-sonnet-5-5",     "effort": "high",  "tier": "worker"   },
+    { "name": "flash",  "label": "Gemini (Flash)",     "harness": "agy",    "model": "gemini-3.8-flash-high",                    "tier": "worker"   },
+    { "name": "qwen",   "label": "Qwen (Local)",       "harness": "grok",   "model": "qwen-local",            "tier": "local",   "probe": "http://127.0.0.1:11434/v1/models" },
+    { "name": "hermes", "label": "Hermes (Local)",     "harness": "hermes", "model": "qwen-local",            "tier": "local",   "probe": "http://127.0.0.1:11434/v1/models" },
+    { "name": "shell",  "label": "Shell",              "harness": "shell" }
+  ],
+  "scopes": {
+    "projects": ["."],
+    "research": ["./research"],
+    "suggest":  [".psyche/suggestions"]
+  },
+  "tiers": {
+    "frontier": { "write": ["projects", "research", "suggest"] },
+    "worker":   { "write": ["research", "suggest"] },
+    "local":    { "write": ["suggest"], "shell": false }
+  },
+  "serverPort": 8899
+}

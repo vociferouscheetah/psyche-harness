@@ -1,0 +1,29 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.env
+bridge/*.log
+
+# Machine-local state: dispatch logs, usage ledgers, summary caches.
+.psyche/
+
+# Your own notes never enter this repo: the default vault and research
+# folders live inside the clone for convenience and are ignored.
+vault/
+research/
+
+# Queue run receipts and output. The knowledge a job produces goes to the
+# vault; the directory itself is versioned so a fresh clone can write there.
+queue/runs/*
+!queue/runs/.gitkeep
+
+# The app window's browser profile (logins, history, cache).
+.chrome-profile/
+
+# Brainstorming mockups (visual companion sessions)
+.superpowers/
+
+# The daemon's own logs: stdout, stderr, the keeper's restarts, and
+# psyche-crash.log — the first thing to read when the app says "reconnecting".
+server/psyche-*.log

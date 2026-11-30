@@ -1,0 +1,928 @@
+/* ===========================================================================
+   PSYCHE — tokens.css
+   The quota instrument: two candy-stripe bars, a LIVE burn trace, the ledgers.
+   This is the TOKENS PAGE stylesheet, not design tokens (those are theme.css).
+
+   Palette discipline, restated because this page is the one most tempted to
+   break it:
+     · the bars are accent FILL, never text.
+     · the numerals are gold, and they sit a clear 14px above the bar so the
+       two never meet as adjacent FINE detail.
+     · a SOLID stripe is a measured number. A HOLLOW stripe is an estimate.
+       The texture is the label; the tag beside it says it in words.
+     · the quota percentage is --size-metric-lg and the burn values are
+       --size-metric: a number you read from across the room.
+   =========================================================================== */
+
+/* -- the quota bars -------------------------------------------------------- */
+
+/* Two windows side by side on a wide window, stacked when there is no room. */
+.quota {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 22px 28px;
+  min-width: 0;
+}
+
+.qbar {
+  min-width: 0;
+}
+.qbar__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px; /* the gap that keeps the gold numeral off the bar */
+}
+.qbar__label {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+}
+.qbar__tag {
+  font-family: var(--face-mono);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: var(--hairline-w) solid var(--hairline-gold);
+  padding: 2px 7px;
+  line-height: 1.5;
+}
+.qbar__tag--measured {
+  color: var(--phos-dim);
+  border-color: var(--hairline);
+}
+/* The one number this page exists to show. Gold, because it is a measured
+   numeral — and it glows, because a quota is a live reading, not a record. */
+.qbar__pct {
+  margin-left: auto;
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--size-metric-lg);
+  font-weight: var(--mw-strong);
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: var(--glow-gold);
+  letter-spacing: -0.01em;
+}
+.qbar__pct span {
+  font-size: var(--size-mono-lg);
+  font-weight: var(--mw-body);
+  margin-left: 4px;
+  color: var(--phos-faint);
+  text-shadow: none;
+}
+.qbar__pct--none {
+  color: var(--phos-ghost);
+  text-shadow: none;
+  font-size: var(--size-metric);
+}
+
+/* The track is a well cut into black glass, bounded by a rule — a slot, not a
+   pill, and on a black ground the rule is the only thing that draws it. */
+.qbar__track {
+  position: relative;
+  height: 28px;
+  background: var(--chrome-3);
+  border: var(--hairline-w) solid var(--hairline);
+  box-shadow: inset 0 0 20px -14px rgba(var(--accent-rgb), 0.9);
+  overflow: hidden;
+}
+
+/* Candy stripe. Hard stops, no soft ramp: this is a barber pole, not a gradient.
+   Both stops are the accent, shaded, so nothing new enters the palette. */
+.qbar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--accent-fill) 0 9px,
+    var(--accent-deep) 9px 18px
+  );
+  background-size: 25.46px 25.46px; /* 18px * sqrt(2) — one full stripe period */
+  box-shadow: var(--bloom-md);
+  animation: candy 2.4s linear infinite;
+  transition: width 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* An estimate is drawn hollow: the same stripes, but the gaps are the track
+   showing through. You can tell a guess from a reading across the room. */
+.qbar__fill--estimated {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(var(--accent-rgb), 0.85) 0 6px,
+    transparent 6px 18px
+  );
+  box-shadow: none;
+  border-right: 1px solid rgba(var(--accent-rgb), 0.55);
+}
+
+@keyframes candy {
+  to {
+    background-position: 25.46px 0;
+  }
+}
+
+/* Tick marks at the quarters. A bar with no scale is a mood ring. */
+.qbar__ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+}
+.qbar__tick {
+  flex: 1;
+  border-right: var(--hairline-w) solid var(--hairline-soft);
+}
+.qbar__tick:last-child {
+  border-right: 0;
+}
+
+.qbar__foot {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-faint);
+}
+.qbar__foot .num {
+  color: var(--gold);
+}
+.qbar__reset {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* -- the scoped meters -----------------------------------------------------
+   The oauth limits[] rows the two big bars do not already show — per-model
+   weekly meters. Slim tracks under the bars; a row in `warning` severity is
+   the one place this panel wears gold as a FILL, because the meter itself is
+   the thing that turned amber. */
+.limitrows {
+  display: grid;
+  gap: 9px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: var(--hairline-w) solid var(--hairline-soft);
+}
+.limitrow {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 72px minmax(0, auto);
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.limitrow__label {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.limitrow--warn .limitrow__label {
+  color: var(--gold);
+}
+.limitrow__track {
+  height: 12px;
+}
+.limitrow__pct {
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--size-mono-lg);
+  font-weight: var(--mw-strong);
+  text-align: right;
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+  white-space: nowrap;
+}
+.limitrow--warn .limitrow__pct {
+  color: var(--gold);
+  text-shadow: var(--glow-gold);
+}
+.limitrow__reset {
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--size-mono-sm);
+  white-space: nowrap;
+}
+.qbar__fill--warn {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--gold) 0 9px,
+    rgba(var(--gold-rgb), 0.32) 9px 18px
+  );
+  box-shadow: none;
+}
+@media (max-width: 680px) {
+  .limitrow {
+    grid-template-columns: minmax(0, 1fr) 72px;
+  }
+  .limitrow__track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .limitrow__reset {
+    display: none;
+  }
+}
+
+/* -- the burn trace — ALIVE ------------------------------------------------ */
+
+/* The plot is black glass with a rule around it. No vignette and no grain:
+   this one surface is a chart before it is a screen, and texture under a
+   1.5px stroke is noise the reader has to subtract. */
+.trace {
+  position: relative;
+  height: 190px;
+  min-height: 150px;
+  background: var(--ground);
+  border: var(--hairline-w) solid var(--hairline);
+  box-shadow: var(--pane-edge);
+}
+.trace svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.trace__grid {
+  stroke: rgba(var(--accent-rgb), 0.1);
+  stroke-width: 1;
+}
+.trace__line {
+  fill: none;
+  stroke: var(--accent-fill);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.55));
+}
+.trace__area {
+  fill: rgba(var(--accent-rgb), 0.1);
+  stroke: none;
+}
+/* The newest sample. It breathes, because a burn rate is still burning. */
+.trace__last {
+  fill: var(--accent-fill);
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.85));
+  animation: breathe 2.6s ease-in-out infinite;
+}
+/* One sweep across the plot per refresh — the tick that says the reading is
+   current. Set `.is-sweeping` for the duration of a fetch, then remove it. */
+.trace__sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--accent-fill);
+  box-shadow: 0 0 12px 2px rgba(var(--accent-rgb), 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+.trace.is-sweeping .trace__sweep {
+  animation: sweep 1100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes sweep {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+.trace__axis {
+  display: flex;
+  margin-top: 8px;
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+}
+.trace__axis span:last-child {
+  margin-left: auto;
+}
+.trace__peak {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+}
+.trace__peak b {
+  color: var(--gold);
+  font-weight: var(--mw-strong);
+}
+
+/* -- the per-project table ------------------------------------------------- */
+
+.ptable {
+  display: grid;
+  font-size: var(--size-mono-sm);
+  min-width: 0;
+}
+.ptable__head,
+.ptable__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 104px 96px 100px 62px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+}
+.ptable__head {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 7px -4px rgba(var(--accent-rgb), 0.6);
+}
+.ptable__row {
+  border-bottom: var(--hairline-w) solid var(--hairline-soft);
+}
+.ptable__row:last-child {
+  border-bottom: 0;
+}
+.ptable__row:hover {
+  background: var(--chrome-4);
+}
+.ptable__c {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptable__name {
+  color: var(--phos-text);
+}
+.ptable__row:hover .ptable__name {
+  color: var(--phos-core);
+  text-shadow: var(--glow-sm);
+}
+.ptable__path {
+  color: var(--phos-ghost);
+  font-size: var(--size-mono-xs);
+  letter-spacing: 0.04em;
+}
+.ptable__n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--phos-dim);
+}
+.ptable__cost {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.ptable__act {
+  text-align: right;
+}
+.ptable__foot {
+  padding: 10px 14px;
+  border-top: var(--hairline-w) solid var(--hairline);
+  background: var(--chrome-1);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+}
+
+@media (max-width: 760px) {
+  .ptable__head,
+  .ptable__row {
+    grid-template-columns: minmax(0, 1fr) 88px 84px 56px;
+    gap: 10px;
+    padding: 7px 12px;
+  }
+  .ptable__c--sessions,
+  .ptable__c--last {
+    display: none;
+  }
+}
+
+/* -- the ledgers ----------------------------------------------------------- */
+
+.ledger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* The estimates ledger. Gold chips: every one of these is a number nobody
+   measured, which is exactly the kind of fact this palette reserves gold for. */
+.ledger__item {
+  font-family: var(--face-mono);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  border: var(--hairline-w) solid var(--hairline-gold);
+  padding: 3px 8px;
+}
+
+.toolrow {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 70px 14px;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: var(--hairline-w) solid var(--hairline-soft);
+  font-size: var(--size-mono-sm);
+}
+.toolrow:last-child {
+  border-bottom: 0;
+}
+.toolrow__name {
+  color: var(--phos-text);
+}
+.toolrow__via {
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolrow__ms {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--phos-dim);
+}
+
+.snippet {
+  margin: 11px 0 0;
+  padding: 13px 15px;
+  background: var(--ground);
+  border: var(--hairline-w) solid var(--hairline);
+  box-shadow: var(--pane-edge);
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-sm);
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.effort {
+  display: grid;
+  gap: 12px;
+}
+.effort__dial {
+  display: flex;
+  align-items: stretch;
+  border: var(--hairline-w) solid var(--hairline);
+}
+.effort__step {
+  flex: 1;
+  text-align: center;
+  padding: 9px 4px;
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  border-right: var(--hairline-w) solid var(--hairline);
+  background: var(--chrome-0);
+}
+.effort__step:last-child {
+  border-right: 0;
+}
+.effort__step b {
+  display: block;
+  font-weight: var(--mw-strong);
+  color: var(--phos-ghost);
+}
+/* The dial ramps by EMISSION, not surface — there is no surface ladder on
+   black glass. Each step is lit a little harder than the last. */
+.effort__step:nth-child(2) {
+  box-shadow: inset 0 0 22px -18px rgba(var(--accent-rgb), 0.9);
+}
+.effort__step:nth-child(2) b {
+  color: var(--phos-faint);
+}
+.effort__step:nth-child(3) {
+  box-shadow: inset 0 0 24px -14px rgba(var(--accent-rgb), 0.95);
+}
+.effort__step:nth-child(3) b {
+  color: var(--phos-dim);
+}
+.effort__step:nth-child(4) {
+  box-shadow: inset 0 0 26px -10px rgba(var(--accent-rgb), 1);
+}
+.effort__step:nth-child(4) b {
+  color: var(--phos-dim);
+  text-shadow: var(--glow-xs);
+}
+.effort__step:nth-child(5) {
+  box-shadow:
+    inset 0 0 0 1px var(--hairline-lit),
+    inset 0 0 30px -8px rgba(var(--accent-rgb), 1);
+}
+.effort__step:nth-child(5) b {
+  color: var(--phos-core);
+  text-shadow: var(--glow-sm);
+}
+
+.warn {
+  margin: 0;
+  font-size: var(--size-mono-sm);
+  color: var(--text-dim);
+  border-left: 2px solid var(--gold);
+  padding-left: 12px;
+}
+.warn + .warn {
+  margin-top: 9px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qbar__fill {
+    animation: none;
+    transition: none;
+  }
+  .trace__last {
+    animation: none;
+  }
+  .trace.is-sweeping .trace__sweep {
+    animation: none;
+  }
+}
+
+/* -- the readout column ---------------------------------------------------- */
+
+/* The burn readout sits in a 4-col cell beside the trace. One column of
+   metrics, because a value you are watching for change should not move
+   sideways between reads. */
+.readout {
+  display: grid;
+  gap: 16px;
+}
+
+/* -- the sparkline --------------------------------------------------------- */
+
+/* A thumbnail of the same series the trace draws, under the tokens/min value
+   that direct-labels its newest sample. One series, one hue, no legend and no
+   axis: at this size any label would be louder than the shape it explains. */
+.spark {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin-top: 5px;
+  overflow: visible;
+}
+.spark__line {
+  fill: none;
+  stroke: var(--accent-fill);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.spark__last {
+  fill: var(--accent-fill);
+  filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.9));
+}
+
+/* -- the trace's hover layer ----------------------------------------------- */
+
+/* An HTML chart is interactive by default: a crosshair and a readout at the
+   sample under the pointer. The plot is 30 bars wide, so snapping to the
+   nearest index is both cheaper and steadier than tracking the exact pixel. */
+.burn__plot {
+  min-width: 0;
+}
+.trace {
+  cursor: crosshair;
+}
+.trace__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--hairline-lit);
+  pointer-events: none;
+}
+.trace__cursordot {
+  fill: none;
+  stroke: var(--accent-fill);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.9));
+}
+.trace__tip {
+  position: absolute;
+  top: 10px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  /* A tooltip is the one thing on this page that SHOULD read as being in front
+     of the glass rather than part of it, so it keeps the chrome-2 breath and
+     the pane bloom: on pure black a 3-value lift is not enough on its own to
+     say "this is floating". */
+  background: var(--chrome-2);
+  border: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: var(--pane-edge);
+  font-size: var(--size-eyebrow);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.trace__tipdate {
+  color: var(--phos-faint);
+  text-transform: uppercase;
+}
+.trace__tipval {
+  font-size: var(--size-mono-sm);
+  letter-spacing: 0;
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* Currency reads gold even in the tooltip — and it sits on its own line, so
+   gold and phosphor are never adjacent fine detail. */
+.trace__tipcost {
+  font-size: var(--size-mono-sm);
+  letter-spacing: 0;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -- the table view -------------------------------------------------------- */
+
+/* A chart is not the only way to read a number. Closed by default so it costs
+   nothing, and it is the accessible path to the same series. */
+.dtable {
+  margin-top: 12px;
+}
+.dtable > summary {
+  cursor: pointer;
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  padding: 5px 0;
+}
+.dtable > summary:hover {
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+}
+.dtable__scroll {
+  max-height: 260px;
+  overflow: auto;
+  border: var(--hairline-w) solid var(--hairline);
+  margin-top: 8px;
+}
+.dtable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-mono-sm);
+}
+.dtable th {
+  position: sticky;
+  top: 0;
+  text-align: left;
+  padding: 7px 12px;
+  background: var(--chrome-2);
+  /* A column head sits under a RULE, the same as every other head in the app. */
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 8px -5px rgba(var(--accent-rgb), 0.6);
+  font-size: var(--size-eyebrow);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  font-weight: var(--mw-label);
+}
+.dtable td {
+  padding: 7px 12px;
+  border-bottom: var(--hairline-w) solid var(--hairline-soft);
+  color: var(--phos-dim);
+}
+.dtable tr:last-child td {
+  border-bottom: 0;
+}
+.dtable__n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--phos-dim);
+}
+.dtable__c {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+/* -- small page parts ------------------------------------------------------ */
+
+.sources {
+  min-width: 0;
+}
+.tokens__note {
+  margin: 12px 0 0;
+  font-size: var(--size-mono-sm);
+  line-height: 1.55;
+  color: var(--phos-dim);
+}
+.effort .tokens__note {
+  margin: 0;
+}
+.tokens__ledger {
+  margin-top: 9px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark__last {
+    animation: none;
+  }
+}
+
+/* -- alignment -------------------------------------------------------------- */
+
+/* The per-model meters sit UNDER both bars, never beside them. `.quota` is an
+   auto-fit grid, and at 2560 CSS px it finds room for a third column and would
+   put a per-model row there, level with the seven-day bar's caption. */
+.quota .limitrows {
+  grid-column: 1 / -1;
+}
+/* A tag is one word. Inside a panel head that wraps, "16D BEHIND" would break
+   across two lines with the box drawn around half of it. */
+.qbar__tag {
+  display: inline-block;
+  white-space: nowrap;
+}
+/* The pace forecast names what it was drawn on, under the number. */
+.readout__basis {
+  font-size: var(--size-eyebrow);
+  line-height: 1.4;
+  color: var(--phos-faint);
+}
+
+/* -- all time --------------------------------------------------------------
+   Claude Code's own ledger, rendered as it is: a headline total with its
+   split beside it, and one slim bar per model so the weight distribution is
+   visible without a chart. The bar encodes share-of-heaviest, not an axis. */
+.alltime {
+  display: grid;
+  gap: 18px;
+}
+/* Flex, not an auto-fit grid: the dollar figure runs to eleven glyphs at
+   metric size and a 1fr track would let it smear into its neighbour. Each
+   metric takes its natural width and the row wraps. */
+.alltime__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 34px;
+}
+.alltime__metrics .metric {
+  min-width: 96px;
+}
+.alltime__models {
+  display: grid;
+  gap: 7px;
+}
+.alltime__row {
+  display: grid;
+  grid-template-columns: minmax(140px, 230px) minmax(60px, 200px) 90px 100px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+  padding: 5px 0;
+  border-bottom: var(--hairline-w) solid var(--hairline-soft);
+}
+.alltime__row:last-child {
+  border-bottom: 0;
+}
+.alltime__model {
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alltime__bar {
+  height: 4px;
+  background: var(--chrome-3);
+  border: var(--hairline-w) solid var(--hairline-soft);
+  overflow: hidden;
+}
+.alltime__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent-fill);
+  box-shadow: var(--phosphor-soft);
+}
+.alltime__n {
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--mw-strong);
+  font-size: var(--size-mono);
+  text-align: right;
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+  white-space: nowrap;
+}
+.alltime__split {
+  font-size: var(--size-mono-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Counterfactual currency wears the gold every measured-or-estimated dollar
+   on this page wears — and the estimates ledger carries its label. */
+.alltime__cost {
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--mw-strong);
+  font-size: var(--size-mono-sm);
+  text-align: right;
+  color: var(--gold);
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .alltime__row {
+    grid-template-columns: minmax(0, 1fr) 90px 100px;
+  }
+  .alltime__bar,
+  .alltime__split {
+    display: none;
+  }
+}
+
+/* -- all three meters, summed -------------------------------------------- --
+   The provider marks are the glyphs each CLI paints on its own first frame,
+   reproduced exactly and recoloured as accent FILL with a beam glow. Their real
+   colours — Claude's terracotta, Antigravity's warm 256-colour gradient — would
+   each put a hole in the palette. Grok paints no glyph at all, so its mark is
+   drawn to match. */
+.psum {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.psum__totals,
+.psum__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.psum__totals {
+  gap: 18px;
+}
+.psum__grid {
+  gap: 14px;
+}
+.psum__t {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.psum__big {
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.psum__card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 16px;
+  border: var(--hairline-w) solid var(--hairline-soft);
+}
+.pmark {
+  margin: 0 0 6px;
+  font-family: var(--face-mono);
+  font-size: 11px;
+  line-height: 1.04;
+  /* The three marks are 3, 5 and 5 lines tall (Claude and Gemini as their own
+     CLIs paint them, Grok drawn to match). Reserving the tallest keeps every
+     card's first label on one baseline instead of stepping down under it. */
+  min-height: 5.2em;
+  white-space: pre;
+  /* --accent-fill, not --beam-display: a mark is a graphic (nodes, bars, pips,
+     rings) and never display text, which is the distinction theme.css draws. */
+  color: var(--accent-fill);
+  text-shadow: var(--glow-beam-sm);
+  /* A graphic, not a label: never selected as if it were a word. */
+  user-select: none;
+}
+@media (max-width: 820px) {
+  .psum__totals,
+  .psum__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

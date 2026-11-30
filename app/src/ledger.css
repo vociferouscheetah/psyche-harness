@@ -1,0 +1,511 @@
+/* ============================================================================
+   VI · THE LEDGER — ledger.css
+
+   Page sheet for app/src/pages/Ledger.tsx. Consumes theme.css tokens only:
+   there is no raw colour, no raw type size and no raw font stack below this
+   line. If a value is missing from the token set it is reported rather than
+   invented.
+
+   The rules that govern the look:
+
+     · ONE OPEN ITEM. The docket is a column of one-line spines divided by
+       `--hairline-soft` and by nothing else; the cursor's item expands.
+       `--edge-lit` is on that one item and nowhere else on the page — it
+       means "the thing happening now", and a second one would make it mean
+       nothing.
+     · MONO CARRIES THE DOCKET. Cormorant appears once, in the section head.
+       An entry heading is data, and the display face has a 28px floor.
+     · THE WELL IS THE ONE LOUD THING. The dry-run diff gets the lit hairline,
+       the gold eyebrow and the only bloom on the page. Everything else stays
+       flat chrome so the write is the thing your eye lands on. Its contrast is
+       the point: a removed line is struck in `--phos-ghost`, an added line is
+       set in `--phos-core` with `--glow-sm`.
+     · Rows and titles are set large, so the card keeps its padding and its
+       title leading tight. A docket you have to scroll to read is a docket you
+       stop reading.
+     · The decision paragraph is `--text`: it is prose at 88ch, the one job the
+       neutral rung keeps.
+   ========================================================================== */
+
+/* -- page shape ----------------------------------------------------------- */
+
+/* --fill: the docket scrolls inside itself; the counters strip stays put.
+   Row 1 takes the height, row 2 hugs its content. */
+.ldg-grid {
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: stretch;
+}
+
+/* -- the docket ----------------------------------------------------------- */
+
+/* A grid child that scrolls needs the min-height:0 escape hatch, or the list
+   inside it sizes to its content and the whole page grows a scrollbar. */
+.ldg-docket {
+  min-height: 0;
+}
+
+.ldg-list {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 0 var(--pad) 0;
+  outline: none;
+}
+.ldg-list:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--hairline-lit);
+}
+
+/* A kind header. Sticky, so you always know which door you are standing in. */
+.ldg-group {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px var(--pad) 6px;
+  /* Sticky, so it must be opaque — and opaque is the ground. A RULE separates
+     it from the spines below it, and nothing else does. */
+  background: var(--chrome-0);
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 9px -5px rgba(var(--accent-rgb), 0.6);
+}
+.ldg-group__n {
+  margin-left: auto;
+  color: var(--phos-faint);
+}
+
+/* -- a card --------------------------------------------------------------- */
+
+/* A SPINE. One line on black, with a hairline under it and nothing else. */
+.ldg-card {
+  border-bottom: var(--hairline-w) solid var(--hairline-soft);
+  padding: 8px var(--pad);
+  cursor: default;
+}
+.ldg-card:hover {
+  background: var(--chrome-4);
+}
+
+.ldg-card__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.ldg-card__caret {
+  width: 10px;
+  flex: none;
+  color: var(--phos-text);
+  font-size: var(--size-mono-sm);
+}
+/* Clipped to one line, so the leading can be tight — and it has to be: the
+   title is the docket's largest text, and every spine shares one fold. */
+.ldg-card__title {
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-lg);
+  line-height: 1.3;
+  color: var(--phos-dim);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ldg-card__where {
+  margin-left: auto;
+  flex: none;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-faint);
+}
+
+/* The spine: one clipped line of the decision, for every item that is closed. */
+.ldg-card__spine {
+  margin: 2px 0 0 20px;
+  font-size: var(--size-mono-sm);
+  line-height: 1.4;
+  color: var(--phos-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* THE OPEN ITEM. The only edge-lit thing on this page, and the edge light is
+   ALL of it: there is no lifted surface underneath. */
+.ldg-card--open {
+  background: var(--chrome-0);
+  border-left: var(--hairline-w) solid var(--hairline-lit);
+  border-bottom-color: var(--hairline);
+  box-shadow: var(--edge-lit);
+  padding-top: 12px;
+  padding-bottom: 14px;
+}
+.ldg-card--open .ldg-card__title {
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+  white-space: normal;
+}
+
+/* A write is staged on this card. The border goes fully lit and the hover
+   background is pinned, so the row cannot look idle while Enter is loaded. */
+.ldg-card--armed {
+  border-left-color: var(--hairline-lit);
+  background: var(--chrome-4);
+}
+.ldg-card--armed .ldg-card__title {
+  color: var(--phos-text);
+}
+
+.ldg-card__body {
+  margin: 8px 0 0 20px;
+  display: grid;
+  gap: 8px;
+}
+/* PROSE AT 88ch, the one job the neutral rung keeps. A decision is read, not
+   glanced at. */
+.ldg-card__decision {
+  font-size: var(--size-mono);
+  line-height: 1.55;
+  color: var(--text);
+  max-width: 88ch;
+}
+.ldg-card__why {
+  font-size: var(--size-mono-sm);
+  line-height: 1.55;
+  color: var(--phos-dim);
+  max-width: 88ch;
+}
+.ldg-card__meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+}
+/* The dot between two meta facts. Hairline values are for rules and fills,
+   never glyph text; `--phos-ghost` is the rung that already means "absent,
+   non-critical", which is exactly what a separator is. */
+.ldg-card__sep {
+  color: var(--phos-ghost);
+  padding: 0 2px;
+}
+.ldg-card__spacer {
+  flex: 1;
+}
+.ldg-card__resolved {
+  font-size: var(--size-mono-sm);
+}
+
+/* -- the action row ------------------------------------------------------- */
+
+.ldg-card__acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--size-mono-sm);
+  padding-top: 2px;
+}
+.ldg-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+.ldg-kbd {
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-sm);
+  line-height: 1;
+  color: var(--phos-faint);
+  background: var(--chrome-3);
+  border: var(--hairline-w) solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 3px 6px;
+  min-width: 18px;
+  text-align: center;
+}
+/* The confirm key. The one gold chip, and it never sits beside a title — the
+   well's own head is the eyebrow, 14px away. */
+.ldg-kbd--go {
+  color: var(--gold);
+  border-color: var(--hairline-gold);
+  text-shadow: var(--glow-gold);
+}
+
+.ldg-tag {
+  font-family: var(--face-mono);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ok);
+  border: var(--hairline-w) solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 2px 7px;
+  flex: none;
+}
+.ldg-card--done {
+  opacity: 0.62;
+}
+
+/* -- the diff well — THE SIGNATURE ---------------------------------------- */
+
+.ldg-well {
+  border: var(--hairline-w) solid var(--hairline-lit);
+  border-radius: var(--radius);
+  background: var(--chrome-0);
+  box-shadow: var(--bloom-sm);
+  margin-top: 2px;
+}
+.ldg-well__head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 8px 12px;
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 8px -5px rgba(var(--accent-rgb), 0.6);
+}
+.ldg-well__file {
+  margin-left: auto;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-faint);
+}
+.ldg-well__wait,
+.ldg-well__error {
+  padding: 12px;
+  font-size: var(--size-mono-sm);
+  margin: 0;
+}
+.ldg-well__error {
+  color: var(--warn);
+}
+
+.ldg-diff {
+  padding: 8px 0;
+  overflow-x: auto;
+}
+.ldg-diff__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 1px 12px;
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-sm);
+  line-height: 1.5;
+  color: var(--phos-faint);
+  white-space: pre;
+}
+.ldg-diff__sign {
+  width: 8px;
+  flex: none;
+  text-align: center;
+  font-weight: var(--mw-strong);
+}
+.ldg-diff__n {
+  width: 3ch;
+  flex: none;
+  text-align: right;
+  color: var(--phos-ghost);
+  font-variant-numeric: tabular-nums;
+}
+.ldg-diff__text {
+  min-width: 0;
+}
+/* THE TWO LINES THAT MATTER, and the contrast between them is the whole point
+   of the well: what is going away is struck through at the dimmest rung the
+   ladder has; what is arriving is set at the brightest, with the glow behind it. */
+.ldg-diff__row--del {
+  color: var(--phos-ghost);
+  background: transparent;
+}
+.ldg-diff__row--del .ldg-diff__sign,
+.ldg-diff__row--del .ldg-diff__text {
+  text-decoration: line-through;
+  text-decoration-color: var(--hairline-lit);
+}
+.ldg-diff__row--add {
+  color: var(--phos-core);
+  background: var(--chrome-2);
+  text-shadow: var(--glow-sm);
+}
+.ldg-diff__row--add .ldg-diff__sign {
+  color: var(--phos-core);
+}
+
+.ldg-well__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-top: var(--hairline-w) solid var(--hairline);
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+}
+.ldg-well__confirm .mono {
+  color: var(--phos-dim);
+}
+.ldg-well__spacer {
+  flex: 1;
+}
+
+.ldg-flash {
+  color: var(--ok);
+}
+
+.ldg-empty {
+  padding: var(--pad);
+  display: grid;
+  gap: 8px;
+}
+
+/* -- the rail ------------------------------------------------------------- */
+
+.ldg-rail {
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 2px;
+}
+
+.ldg-keys {
+  display: grid;
+  gap: 6px;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+}
+.ldg-keys__row,
+.ldg-keys > dt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ldg-keys__row dt {
+  flex: none;
+}
+.ldg-keys__row dd {
+  margin: 0;
+  min-width: 0;
+}
+.ldg-keys__writes {
+  color: var(--phos-faint);
+  word-break: break-word;
+}
+
+.ldg-receipts {
+  display: grid;
+  gap: 5px;
+  list-style: none;
+  font-size: var(--size-mono-sm);
+}
+.ldg-receipts li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.ldg-receipts__act {
+  color: var(--phos-dim);
+  flex: none;
+}
+.ldg-receipts__file {
+  color: var(--phos-dim);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ldg-note {
+  font-size: var(--size-mono-sm);
+  line-height: 1.5;
+}
+
+/* -- the counters strip --------------------------------------------------- */
+
+.ldg-counters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  /* Rows breathe. At 1707 CSS px ten counters wrap to two rows, and with no
+     row gap the second row's labels sit on the first row's source lines. */
+  gap: 16px 0;
+  padding: 10px var(--pad);
+  font-family: var(--face-mono);
+}
+/* "no source" is a state, not a reading: it does not get the 30px metric size
+   that let it run under its neighbour. */
+.ldg-counter .metric__v--none {
+  font-size: var(--size-mono-lg);
+}
+/* The basis fits the longest label ("doctrine decided") plus its padding, so no
+   label runs into its neighbour: counters wrap to another row instead. */
+.ldg-counter {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 0 14px;
+  border-left: var(--hairline-w) solid var(--hairline-soft);
+}
+.ldg-counter:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.ldg-counter__of {
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+}
+.ldg-counter__unit {
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+}
+.ldg-counter__src {
+  font-size: var(--size-eyebrow);
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* An artifact this machine does not have reads as absent, not as a zero. */
+.ldg-counter--absent .metric__k,
+.ldg-counter--absent .ldg-counter__src {
+  color: var(--phos-ghost);
+}
+
+/* -- responsive ----------------------------------------------------------- */
+
+/* At ≤1180 the rail drops under the docket (shell.css already collapses the
+   spans), so the Ledger stops being a fill page: every link of the height chain
+   shell.css fixes for fill pages is released, and the page scrolls as one document. */
+@media (max-width: 1180px) {
+  .work:has(.ldg-grid) {
+    overflow: auto;
+  }
+  .work__inner:has(.ldg-grid) {
+    height: auto;
+  }
+  .page--fill:has(> .ldg-grid) {
+    height: auto;
+    overflow: visible;
+  }
+  .ldg-grid {
+    grid-template-rows: auto;
+  }
+  .ldg-rail {
+    overflow: visible;
+  }
+}
+@media (max-width: 820px) {
+  .ldg-card__where {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+/* -- motion --------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ldg-card--done {
+    animation: none;
+  }
+}

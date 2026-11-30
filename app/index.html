@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" data-scanlines="on">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Chrome draws an --app window's titlebar itself; only an INSTALLED web app's
+         frame follows theme_color, which is why manifest.webmanifest carries it too.
+         Icons live in assets/ (vite publicDir), rendered from assets/butterfly.svg. -->
+    <meta name="theme-color" content="#000000" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/psyche.ico" sizes="any" />
+    <title>Psyche</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,265 @@
+/* ===========================================================================
+   PSYCHE — boot.css
+   The BIOS. Pure black, the text ladder, one emphasis version stamp, one
+   Cormorant wordmark. Nothing here is decoration for its own sake: every line
+   on this screen is a value read off the machine at boot.
+
+   Vignette, grain, the light and the scanlines ride on two pseudo-elements,
+   so the screen costs two composited layers. No `filter: blur()`: a filter
+   over a full-viewport element with an animation on it re-rasterises every
+   frame, and a radial gradient is already soft.
+   =========================================================================== */
+
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: var(--ground);
+  color: var(--phos-text);
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-lg);
+  font-weight: var(--mw-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.62;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 5vh, 58px) clamp(20px, 4vw, 64px);
+  cursor: default;
+  transition: opacity 520ms ease-out;
+}
+.boot--fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* THE LIGHT, plus the glass. One pseudo-element carries the grain tile, the
+   vignette and two soft accent gradients, breathing on a 7.5s cycle. Under
+   prefers-reduced-motion it still glows; it just stops moving. */
+.boot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background-image: var(--grain-soft), var(--vignette),
+    radial-gradient(46% 54% at 72% 46%, rgba(var(--accent-rgb), 0.17), transparent 68%),
+    radial-gradient(92% 72% at 30% 40%, rgba(var(--accent-rgb), 0.07), transparent 74%);
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  background-size:
+    140px 140px,
+    cover,
+    cover,
+    cover;
+  animation: boot-breathe 7.5s ease-in-out infinite;
+}
+@keyframes boot-breathe {
+  0%,
+  100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Scanlines, and the flicker. Same 11s cycle as every other piece of glass in
+   the app, so the boot screen and the shell behind it are the same tube. */
+.boot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(255, 255, 255, var(--scanline-alpha)) 2px,
+    rgba(255, 255, 255, var(--scanline-alpha)) 3px
+  );
+  animation: crt-flicker 11s steps(1, end) infinite;
+}
+
+/* Anchored left, not centred. A BIOS reports from the top-left corner. */
+.boot__inner {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 1060px;
+  margin: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* -- masthead -------------------------------------------------------------- */
+
+.boot__masthead {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding-bottom: 12px;
+}
+.boot__wordmark {
+  font-family: var(--face-display);
+  font-size: clamp(36px, 5vw, 58px);
+  font-weight: 600;
+  color: var(--beam-display);
+  text-shadow: var(--glow-beam-md);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+/* The butterfly of the lockup (assets/butterfly.svg), sized to the wordmark. */
+.boot__logo {
+  height: 1.1em;
+  width: auto;
+  margin-right: 10px;
+  vertical-align: -0.12em;
+}
+.boot__version {
+  margin-left: auto;
+  font-size: var(--size-mono-sm);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.boot__greek {
+  font-family: var(--face-display);
+  font-size: var(--size-display-md);
+  font-weight: 500;
+  color: var(--beam-display); /* 28px: part of the lockup, at the display floor */
+  text-shadow: var(--glow-beam-sm);
+  padding-bottom: 16px;
+}
+/* The masthead rule: a lit rule, like every region boundary in the app. */
+.boot__rule {
+  height: 1px;
+  background: var(--hairline-lit);
+  box-shadow: var(--rule-glow-lg);
+  margin-bottom: 20px;
+}
+
+/* -- the POST lines -------------------------------------------------------- */
+
+.boot__log {
+  flex: 1;
+  min-height: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-shadow: var(--glow-sm);
+}
+.boot__line {
+  display: block;
+}
+.boot__lbl {
+  color: var(--phos-dim);
+  text-shadow: none;
+}
+.boot__dots {
+  color: var(--phos-ghost);
+  text-shadow: none;
+}
+.boot__val {
+  color: var(--phos-text);
+  font-weight: var(--mw-strong);
+}
+/* A failed probe says so in the emphasis channel; the sequence carries on. */
+.boot__val--warn {
+  color: var(--gold);
+  text-shadow: none;
+}
+.boot__val--dim {
+  color: var(--phos-ghost);
+  text-shadow: none;
+}
+
+.boot__ready {
+  display: block;
+  margin-top: 24px;
+  font-size: var(--size-mono-xl);
+  font-weight: var(--mw-strong);
+  color: var(--phos-core);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  text-shadow: var(--glow-md);
+}
+
+/* -- footer ---------------------------------------------------------------- */
+
+.boot__foot {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 16px;
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  text-shadow: none;
+}
+.boot__foot-spacer {
+  margin-left: auto;
+}
+
+/* The shell behind the BIOS fades up once POST completes. */
+.shell {
+  opacity: 1;
+}
+.shell--booting {
+  opacity: 0;
+}
+.shell--revealed {
+  animation: shell-fade-in 620ms ease-out both;
+}
+@keyframes shell-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 820px) {
+  .boot {
+    font-size: var(--size-mono);
+  }
+  .boot::before {
+    background-image: var(--grain-soft), var(--vignette),
+      radial-gradient(80% 46% at 50% 34%, rgba(var(--accent-rgb), 0.13), transparent 70%);
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-size:
+      140px 140px,
+      cover,
+      cover;
+  }
+}
+
+:root[data-hidden='true'] .boot::before,
+:root[data-hidden='true'] .boot::after {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot {
+    transition: none;
+  }
+  .boot::before {
+    animation: none;
+    opacity: 0.85;
+  }
+  .boot::after {
+    animation: none;
+  }
+  .shell--revealed {
+    animation: none;
+  }
+}

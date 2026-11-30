@@ -1,0 +1,734 @@
+/* ===========================================================================
+   PSYCHE — anamnesis.css
+   The re-entry brief, drawn on the boot screen's field: the same black, the
+   same left-anchored margin, the same slow accent bloom — plus the one thing
+   the boot screen does not draw, the interval itself.
+
+   THE SIGNATURE — `.thr__rail`. A single lit hairline from NOW at the top to
+   the moment you left at the bottom, with every session, drop, run and commit
+   ticked onto it in order. It is the only ornament on the screen and it is not
+   an ornament: the component is a report about an interval, and the interval is
+   the structure. Everything else here is quiet on purpose.
+
+   THE RULES, observed throughout:
+     · --accent-fill is FILL AND GLOW, NEVER text. No `color:` below resolves
+       to it.
+     · --gold is numerals and eyebrows, NEVER a title, and it never shares a
+       line with --phos-* text at label size.
+     · Cormorant never goes below --size-display-md (28px). Only the masthead
+       (--size-display-xl) and the away-span numerals (--size-display-md) use it.
+     · Square corners, hairline boxes, no gradient that is not light.
+     · NOT ONE RAW HEX. Translucency is color-mix() over a token, so the whole
+       overlay re-tints if theme.css ever moves the hue.
+     · A report, not prose: every line is a readout on the --phos-* ladder, and
+       `--text` is not used.
+     · It floats over the console, so it is the one surface that lifts: the
+       cards take `--chrome-2`, `--pane-edge` and a lit border, a plate in front
+       of the screen rather than a hole cut in it.
+     · No blur. `filter: blur()` on a full-bleed element that also animates its
+       scale re-rasterizes the whole overlay every frame, and the radial
+       gradient is already soft.
+     · The scanline uses `--scanline-alpha`, so the console's own toggle turns
+       it off here too, and it has no `mix-blend-mode`: a blend against an
+       animating backdrop is per-frame work for a 6% overlay.
+   =========================================================================== */
+
+.thr {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  background: var(--ground);
+  color: var(--phos-text);
+  font-family: var(--face-mono);
+  font-size: var(--size-mono);
+  font-weight: var(--mw-body);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  cursor: default;
+  animation: thr-in 380ms ease-out both;
+}
+
+@keyframes thr-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* THE BLOOM — the boot screen's gesture, moved to the top-right so it sits
+   behind the masthead rather than behind the reading. Slower than the boot
+   screen's (11s vs 7.5s): the machine is awake now, not warming up. */
+.thr::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      42% 46% at 78% 18%,
+      color-mix(in srgb, var(--accent-fill) 15%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      88% 62% at 24% 8%,
+      color-mix(in srgb, var(--accent-fill) 5%, transparent),
+      transparent 72%
+    );
+  /* No filter. A radial gradient is already soft, and blurring a full-bleed
+     element that also animates its transform costs a re-raster per frame. */
+  animation: thr-breathe 11s ease-in-out infinite;
+}
+
+@keyframes thr-breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+/* The same scanline the console wears, at the same 3px pitch and driven by the
+   same token — so `data-scanlines="off"` turns it off here too. */
+.thr::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(255, 255, 255, var(--scanline-alpha)) 2px,
+    rgba(255, 255, 255, var(--scanline-alpha)) 3px
+  );
+}
+
+.thr__inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 4vh, 44px) var(--pad-page) clamp(28px, 6vh, 64px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-lg);
+}
+
+/* ------------------------------------------------------------ masthead --- */
+
+.thr__masthead {
+  position: relative;
+  padding-bottom: 14px;
+  border-bottom: var(--hairline-w) solid var(--hairline);
+}
+
+.thr__title {
+  margin: 8px 0 0;
+  font-family: var(--face-display);
+  font-size: var(--size-display-xl);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: 0.005em;
+  color: var(--phos-text);
+  text-shadow: var(--glow-md);
+}
+
+/* THE INTERVAL, IN TWO TIERS — the adjacency rule, the same reason
+   `.thr__cardhead` below has two rows. On one line, 28px gold and 16px
+   --phos-* text would sit 10px apart, which the rule forbids. So the span
+   keeps the first row to itself, gold numeral AND gold unit, and the
+   timestamps take the second. Gold and --phos-* text never touch on this
+   screen at all. */
+.thr__interval {
+  margin: 16px 0 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--phos-dim);
+  font-size: var(--size-mono);
+}
+
+.thr__span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.thr__spann {
+  font-family: var(--face-display);
+  font-size: var(--size-display-md);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: var(--glow-gold);
+}
+
+/* The unit belongs to the numeral — "18 h" is one reading, not two — so it is
+   gold with it rather than a --phos-* label sitting 3px from gold. */
+.thr__spanu {
+  font-size: var(--size-mono-sm);
+  font-weight: var(--mw-label);
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+
+/* Its own row. This is what keeps the rule satisfied by construction. */
+.thr__intervaltext {
+  flex-basis: 100%;
+  margin-top: 4px;
+  color: var(--phos-faint);
+  letter-spacing: 0.02em;
+}
+
+.thr__caveat {
+  margin: 8px 0 0;
+  color: var(--warn);
+  font-size: var(--size-mono-sm);
+}
+
+.thr__dismiss {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.thr__dismisskey {
+  color: var(--phos-faint);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.thr__loading {
+  color: var(--phos-dim);
+  text-shadow: var(--glow-sm);
+}
+
+/* --------------------------------------------------------------- grid --- */
+
+.thr__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gap-lg);
+  align-content: start;
+}
+
+@media (min-width: 981px) {
+  .thr__grid {
+    grid-template-columns: 1.62fr 1fr;
+    grid-template-areas:
+      'resume resume'
+      'happened waiting';
+  }
+  .thr__resume {
+    grid-area: resume;
+  }
+  .thr__happened {
+    grid-area: happened;
+  }
+  .thr__waiting {
+    grid-area: waiting;
+  }
+}
+
+/* --------------------------------------------------------------- card --- */
+
+/* THE ONE LEGITIMATE LIFT. This overlay floats in front of the console, so a
+   card here is a plate in front of the screen rather than a region of it.
+   The border stays `--hairline` rather than `--hairline-lit`: `--card--live`
+   below is the one card whose subject is happening now, and giving all three
+   cards the lit edge would spend the signal it needs. */
+.thr__card {
+  background: var(--chrome-2);
+  border: var(--hairline-w) solid var(--hairline);
+  box-shadow: var(--pane-edge);
+  padding: 14px var(--pad) 16px;
+  min-width: 0;
+  animation: thr-rise 460ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.thr__resume {
+  animation-delay: 60ms;
+}
+.thr__happened {
+  animation-delay: 130ms;
+}
+.thr__waiting {
+  animation-delay: 200ms;
+}
+
+@keyframes thr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --edge-lit marks LIVENESS ONLY. "Where you left off" is the one card here
+   whose subject is happening now, so it is the one that wears it. */
+.thr__card--live {
+  border-color: var(--hairline-lit);
+  box-shadow: var(--edge-lit);
+}
+
+.thr__card--error {
+  border-color: var(--hairline-gold);
+}
+
+/* TWO TIERS, and the reason is the adjacency rule: a gold eyebrow and a
+   --phos-text title may never share a line at label size. The eyebrow gets
+   its own row; the title and its meta share the second, and everything on
+   that row is --phos-*. */
+.thr__cardhead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'eyebrow eyebrow'
+    'title meta';
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 5px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 8px -5px rgba(var(--accent-rgb), 0.6);
+}
+
+.thr__cardhead > .eyebrow {
+  grid-area: eyebrow;
+}
+
+/* A card title is an instrument label, not a heading — mono, --phos-text,
+   tracked. Cormorant would have to clear 28px here, and the masthead owns the
+   display face. */
+.thr__cardtitle {
+  grid-area: title;
+  margin: 0;
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-lg);
+  font-weight: var(--mw-strong);
+  letter-spacing: 0.04em;
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+}
+
+.thr__cardmeta {
+  grid-area: meta;
+  justify-self: end;
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+  letter-spacing: 0.04em;
+}
+
+.thr__empty {
+  margin: 0;
+  color: var(--phos-dim);
+  line-height: 1.6;
+}
+
+.thr__note {
+  margin: 12px 0 0;
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+  line-height: 1.55;
+}
+
+/* ----------------------------------------------- (d) where you left off -- */
+
+.thr__deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: var(--gap);
+}
+
+.thr__proj {
+  display: grid;
+  gap: 6px;
+  padding: 11px 12px 10px;
+  text-align: left;
+  font: inherit;
+  color: var(--phos-text);
+  background: var(--chrome-0);
+  border: var(--hairline-w) solid var(--hairline);
+  border-radius: 0;
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
+}
+
+.thr__proj:hover,
+.thr__proj:focus-visible {
+  background: var(--chrome-4);
+  border-color: var(--hairline-lit);
+}
+
+.thr__projhead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.thr__projname {
+  font-size: var(--size-mono-lg);
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+  letter-spacing: 0.02em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Not gold, and the reason is the line it sits on: the project name beside it
+   is --phos-text at label size, and the adjacency rule keeps gold off that
+   line. Gold on this screen lives where it can be alone — the away span, the
+   pending counts, and the eyebrows. */
+.thr__projn {
+  margin-left: auto;
+  color: var(--phos-dim);
+  font-size: var(--size-mono-lg);
+  white-space: nowrap;
+}
+
+.thr__projnu {
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+}
+
+.thr__projtitle {
+  color: var(--phos-dim);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.thr__projfoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+  letter-spacing: 0.04em;
+}
+
+/* ------------------------------------------- THE SIGNATURE — the rail ---- */
+
+.thr__rail {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+/* The interval itself: one hairline from NOW down to the moment you left. It is
+   lit at the top and fades toward the bottom, because that is the direction
+   time ran while you were gone. */
+.thr__rail::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    var(--hairline-lit),
+    var(--hairline) 30%,
+    var(--hairline-soft)
+  );
+}
+
+.thr__marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 20px;
+  min-height: 20px;
+  color: var(--phos-faint);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.thr__marker--left {
+  padding-top: 4px;
+}
+
+.thr__cap {
+  position: absolute;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border: var(--hairline-w) solid var(--hairline-lit);
+}
+
+/* NOW is filled and blooming; the moment you left is an open ring. Two states
+   of the same mark: one is a reading, the other is a memory. */
+.thr__cap--now {
+  background: var(--accent-fill);
+  box-shadow: var(--bloom-sm);
+  border-color: transparent;
+}
+
+.thr__cap--left {
+  background: var(--ground);
+}
+
+.thr__markertext {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thr__ev {
+  position: relative;
+  padding-left: 20px;
+}
+
+.thr__tick {
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  background: var(--phos-faint);
+}
+
+/* Four readings, ONE HUE, four weights. Kind is already named in words beside
+   every tick, so colour-coding it would be decoration — and a gold tick two
+   rows from an accent one is exactly the fine-detail adjacency the palette
+   forbids. A session is the loudest thing that can happen while you are away,
+   so it is the one that glows; a commit is the quietest, so it is an open ring. */
+.thr__tick--session {
+  background: var(--accent-fill);
+  box-shadow: var(--bloom-sm);
+}
+.thr__tick--inbox {
+  background: var(--phos-text);
+}
+.thr__tick--run {
+  background: var(--phos-dim);
+}
+.thr__tick--vault {
+  background: transparent;
+  border: 1px solid var(--phos-faint);
+}
+
+.thr__evbody {
+  display: grid;
+  grid-template-columns: 72px 56px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  width: 100%;
+  padding: 3px 8px 4px;
+  margin-left: -8px;
+  text-align: left;
+  font: inherit;
+  color: var(--phos-text);
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+
+.thr__evbody--link {
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.thr__evbody--link:hover,
+.thr__evbody--link:focus-visible {
+  background: var(--chrome-4);
+}
+
+.thr__when {
+  grid-column: 1;
+  color: var(--phos-dim);
+  font-size: var(--size-mono-sm);
+  white-space: nowrap;
+}
+
+.thr__evkind {
+  grid-column: 2;
+  color: var(--phos-faint);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.thr__evtitle {
+  grid-column: 3;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thr__evdetail {
+  grid-column: 3;
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+}
+
+.thr__evsub {
+  grid-column: 3;
+  color: var(--phos-dim);
+  font-size: var(--size-mono-sm);
+}
+
+/* -------------------------------------------------- (c) what is waiting -- */
+
+.thr__counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--gap);
+}
+
+.thr__ledger {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.thr__arrivals {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.thr__arrivals button {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 8px;
+  margin-left: -8px;
+  text-align: left;
+  font: inherit;
+  color: var(--phos-text);
+  background: none;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.thr__arrivals button:hover,
+.thr__arrivals button:focus-visible {
+  background: var(--chrome-4);
+}
+
+.thr__arrtitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thr__arrkind {
+  margin-left: auto;
+  color: var(--phos-faint);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.thr__warnings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+  display: grid;
+  gap: 2px;
+}
+
+/* --------------------------------------------------------- affordance --- */
+
+.thr-affordance {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.thr-affordance__span {
+  color: var(--phos-faint);
+  font-size: var(--size-mono-sm);
+}
+
+/* `.btn` sets its text in --phos-dim, so this numeral cannot be gold: the pair
+   would share a 12px line. Grey reads as a quiet fact, which is what it is. */
+.thr-affordance__n {
+  color: var(--phos-dim);
+}
+
+/* -------------------------------------------------------------- focus --- */
+
+.thr :focus-visible {
+  outline: 1px solid var(--phos-text);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------- accessibility -- */
+
+@media (prefers-reduced-motion: reduce) {
+  .thr,
+  .thr::before,
+  .thr__card {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------- responsive --- */
+
+@media (max-width: 680px) {
+  .thr__title {
+    font-size: var(--size-display-lg);
+  }
+  .thr__dismiss {
+    position: static;
+    margin-top: 12px;
+  }
+  .thr__evbody {
+    grid-template-columns: 66px minmax(0, 1fr);
+  }
+  .thr__evkind {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .thr__evtitle,
+  .thr__evdetail,
+  .thr__evsub {
+    grid-column: 1 / -1;
+  }
+}

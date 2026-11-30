@@ -1,0 +1,6 @@
+# Articles allowed to carry no `> Raw:` field, one per line:
+#   <vault-relative path or glob><TAB><reason>
+# Built in already: Wiki/sessions/session-index.md and Wiki/sessions/live/*.md.
+# Add pointer notes here (notes that only say "this folder exists, here is what it is").
+#
+# Wiki/projects/old-game-project.md	pointer note, its folder was ruled out of the vault

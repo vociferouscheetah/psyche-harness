@@ -1,0 +1,622 @@
+/* ===========================================================================
+   PSYCHE — fleet.css
+   The session board, the dispatch box, and the tail drawer.
+
+     · the page composes on the 12-column instrument grid from shell.css, so
+       its layout lives in Fleet.tsx.
+     · ACTIVE work is a `.deck` of big edge-lit cards above a compact history
+       table. `.deck`, `.card`, `.streamline` and `.rowgroup` are design-owned
+       (shell.css / theme.css); this sheet only adds what is Fleet's own.
+     · history rows are divided by --hairline-soft; the only lifted surface is
+       --chrome-4, on hover. A zebra is invisible on black glass.
+     · session titles and transcript text are UI, not long-form prose: they
+       take the text ladder. User and assistant are told apart by brightness
+       and glow, never by hue.
+   =========================================================================== */
+
+/* -- ACTIVE — the band above the history ----------------------------------- */
+
+/* Not a panel. The cards ARE the instrument here; wrapping them in another
+   bordered box would put two hairlines around every live session. */
+.active {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.active__head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+/* The idle state is one line, not a half-page of black. ACTIVE is pinned to
+   the top of the page, so an empty one must cost almost no height. */
+.stub--tight {
+  padding: 10px 14px;
+  margin: 0;
+}
+
+/* -- the supervisor readout ------------------------------------------------ */
+
+.supervisor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  gap: 16px 20px;
+}
+.supervisor__note {
+  margin: 14px 0 0;
+  font-size: var(--size-mono-sm);
+  line-height: 1.55;
+}
+
+/* -- shared field ---------------------------------------------------------- */
+
+/* What you type is body text: --size-mono at body weight. The well itself is
+   the ground with a hairline around it. */
+.field {
+  width: 100%;
+  font-family: var(--face-mono);
+  font-size: var(--size-mono);
+  font-weight: var(--mw-body);
+  line-height: 1.5;
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+  background: var(--ground);
+  border: var(--hairline-w) solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  resize: vertical;
+}
+.field::placeholder {
+  color: var(--phos-ghost);
+  text-shadow: none;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--hairline-lit);
+  box-shadow:
+    inset 0 0 14px rgba(var(--accent-rgb), 0.13),
+    var(--rule-glow);
+}
+
+/* -- dispatch -------------------------------------------------------------- */
+
+.dispatch {
+  display: grid;
+  gap: 10px;
+}
+.dispatch__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dispatch__spacer {
+  margin-left: auto;
+}
+.dispatch__hint {
+  margin: 0;
+  font-size: var(--size-mono-sm);
+}
+.dispatch__out {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--ground);
+  border: var(--hairline-w) solid var(--hairline);
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-sm);
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+}
+.dispatch__out--warn {
+  color: var(--gold);
+  text-shadow: none;
+}
+
+/* -- the session table ----------------------------------------------------- */
+
+.ftable {
+  display: grid;
+  font-size: var(--size-mono-sm);
+}
+.ftable__head,
+.ftable__row {
+  display: grid;
+  /* Column widths fit "interactive", "LAST ACTIVITY" and timestamps without
+     ellipsizing mid-word. */
+  grid-template-columns: 22px minmax(0, 1fr) 132px 122px 152px 88px 84px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+}
+/* The column heads sit on a lit rule. */
+.ftable__head {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 8px -5px rgba(var(--accent-rgb), 0.6);
+}
+.ftable__row {
+  border-bottom: var(--hairline-w) solid var(--hairline-soft);
+  cursor: pointer;
+}
+.ftable__row:last-child {
+  border-bottom: 0;
+}
+/* The one whisper-lift, and hover is what it is for. */
+.ftable__row:hover,
+.ftable__row:focus-visible {
+  background: var(--chrome-4);
+  outline: none;
+}
+/* The open row keeps the same whisper-lift; what marks it is the accent bar
+   down its left edge, a FILL that reads on black. */
+.ftable__row.is-open {
+  background: var(--chrome-4);
+  box-shadow:
+    inset 2px 0 0 var(--accent-fill),
+    inset 6px 0 18px -12px rgba(var(--accent-rgb), 0.9);
+}
+.ftable__c {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A history title is a NAME, not a live reading, so it is one rung quieter
+   than the live cards above it: no glow at rest, lit under the cursor. */
+.ftable__c--title {
+  color: var(--phos-text);
+}
+.ftable__row:hover .ftable__c--title,
+.ftable__row:focus-visible .ftable__c--title {
+  color: var(--phos-core);
+  text-shadow: var(--glow-sm);
+}
+.ftable__c--proj {
+  color: var(--phos-dim);
+}
+.ftable__c--when,
+.ftable__c--cost {
+  color: var(--phos-dim);
+  font-variant-numeric: tabular-nums;
+}
+.ftable__c--cost {
+  text-align: right;
+}
+.ftable__c--act {
+  text-align: right;
+}
+
+/* Narrow: kind and cost drop out, but the column count must still match the
+   number of cells that remain, or the grid wraps a cell onto its own row. */
+@media (max-width: 900px) {
+  .ftable__head,
+  .ftable__row {
+    grid-template-columns: 18px minmax(0, 1fr) 82px 78px 62px;
+    gap: 10px;
+    padding: 7px 12px;
+  }
+  .ftable__c--kind,
+  .ftable__c--cost {
+    display: none;
+  }
+}
+
+.ftable__more {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 10px 14px;
+  border-top: var(--hairline-w) solid var(--hairline);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+}
+.ftable__more:hover {
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+  background: var(--chrome-4);
+}
+
+/* -- the tail drawer ------------------------------------------------------- */
+
+.drawer__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--scrim);
+}
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  width: min(680px, 94vw);
+  display: grid;
+  grid-template-rows: 44px auto minmax(0, 1fr) auto;
+  background: var(--chrome-0);
+  /* A vertical lit rule is what says "a new region starts here" when the
+     region is black glass sliding over black glass. */
+  border-left: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: -1px 0 14px -6px rgba(var(--accent-rgb), 0.55);
+  animation: drawer-in 190ms ease-out both;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(22px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.drawer__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--chrome-2);
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 8px -4px rgba(var(--accent-rgb), 0.65);
+}
+.drawer__spacer {
+  margin-left: auto;
+}
+.drawer__state {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+}
+.drawer__meta {
+  padding: 14px 16px;
+  border-bottom: var(--hairline-w) solid var(--hairline);
+}
+/* The session title is the drawer's own label: it names what is open. */
+.drawer__title {
+  font-family: var(--face-display);
+  font-size: var(--size-display-md);
+  font-weight: 600;
+  color: var(--phos-text);
+  text-shadow: var(--glow-md);
+  line-height: 1.15;
+  margin: 0 0 12px;
+}
+
+/* -- the transcript log ---------------------------------------------------- */
+
+.drawer__log {
+  overflow: auto;
+  border: 0;
+  border-bottom: var(--hairline-w) solid var(--hairline);
+}
+.drawer__logbody {
+  position: relative;
+  z-index: 1;
+  padding: 12px 14px;
+  font-size: var(--size-mono-sm);
+}
+
+.tl {
+  display: grid;
+  grid-template-columns: 66px 56px minmax(0, 1fr);
+  gap: 10px;
+  padding: 3px 0;
+  align-items: start;
+}
+.tl--sidechain {
+  opacity: 0.72;
+}
+.tl__time {
+  color: var(--phos-faint);
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+.tl__role {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  text-shadow: none;
+  padding-top: 2px;
+}
+/* The user role label takes the emphasis channel. */
+.tl__role--user {
+  color: var(--gold);
+}
+.tl__body {
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* WHO SAID IT is carried by brightness, not by hue: a human's line is one rung
+   dimmer and unlit; the agent's line is body text with a glow. */
+.tl__text {
+  color: var(--phos-text);
+  text-shadow: none;
+}
+.tl--user .tl__text {
+  color: var(--phos-dim);
+  text-shadow: none;
+}
+.tl--assistant .tl__text {
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+}
+.tl__think {
+  color: var(--phos-faint);
+  font-style: italic;
+  text-shadow: none;
+}
+.tl__tool {
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+}
+.tl__dim {
+  color: var(--phos-dim);
+  text-shadow: none;
+}
+.tl__error {
+  color: var(--gold);
+  text-shadow: none;
+}
+.tl__note {
+  margin-top: 10px;
+  color: var(--phos-faint);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+/* -- resume ---------------------------------------------------------------- */
+
+/* The foot is the same black, divided by a rule. */
+.drawer__foot {
+  display: grid;
+  gap: 9px;
+  padding: 14px 16px;
+  background: var(--chrome-0);
+  border-top: var(--hairline-w) solid var(--hairline);
+}
+.drawer__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--size-mono-sm);
+}
+.drawer__refusal {
+  margin: 0;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-dim);
+  border-left: 2px solid var(--gold);
+  padding-left: 11px;
+}
+.drawer__refusal strong {
+  color: var(--phos-text);
+  font-weight: var(--mw-strong);
+}
+.drawer__result {
+  margin: 0;
+  font-size: var(--size-mono-sm);
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+  word-break: break-word;
+}
+.drawer__result--warn {
+  color: var(--gold);
+  text-shadow: none;
+}
+
+/* ===========================================================================
+   The conversation drawer — two agents talking, as one timeline.
+
+   THE TWO VOICES ARE TOLD APART BY POSITION, NEVER BY HUE. The theme is
+   monochrome, so one colour per speaker would collapse into one. Side A sits
+   left and side B right, each with its own lit edge — a distinction that
+   survives any palette because it is geometry. Nothing below names a colour.
+   =========================================================================== */
+
+.drawer--wide {
+  width: min(880px, 96vw);
+}
+
+/* -- the two headers, one per voice ---------------------------------------- */
+.cv__voices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hairline-w);
+  background: var(--hairline);
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+}
+.cv__voice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+  background: var(--chrome-1);
+}
+.cv__voice--b {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.cv__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--phos-text);
+}
+.cv__harness {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+}
+
+/* -- the timeline ---------------------------------------------------------- */
+.cv__log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.cv {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+/* Side B mirrors: the gutter moves to the right and the bubble hugs it. The
+   whole distinction between the voices lives in these two rules. */
+.cv--b {
+  grid-template-columns: minmax(0, 1fr) 62px;
+}
+.cv--b .cv__gutter {
+  order: 2;
+  text-align: right;
+}
+.cv--b .cv__bubble {
+  order: 1;
+}
+.cv__gutter {
+  padding-top: 4px;
+}
+.cv__time {
+  font-size: var(--size-eyebrow);
+  color: var(--phos-ghost);
+  font-variant-numeric: tabular-nums;
+}
+.cv__bubble {
+  min-width: 0;
+  padding: 7px 10px;
+  background: var(--chrome-1);
+  border: var(--hairline-w) solid var(--hairline);
+  border-left: var(--hairline-w) solid var(--hairline-lit);
+}
+.cv--b .cv__bubble {
+  border-left: var(--hairline-w) solid var(--hairline);
+  border-right: var(--hairline-w) solid var(--hairline-lit);
+}
+.cv--meta .cv__bubble {
+  background: transparent;
+  border-color: transparent;
+}
+.cv__label {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.cv--b .cv__label {
+  justify-content: flex-end;
+}
+.cv__speaker,
+.cv__role {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.cv__speaker {
+  color: var(--phos-dim);
+}
+.cv__role {
+  color: var(--phos-ghost);
+}
+.cv__text {
+  color: var(--phos-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The BUBBLE mirrors; the prose does not. Right-aligning a paragraph of
+   technical text makes it ragged down the left edge and harder to read, and
+   these turns are paragraphs, not chat quips. Position and the lit edge carry
+   the speaker; the text stays where the eye expects it. */
+.cv--b .cv__label {
+  text-align: right;
+}
+.cv__tool {
+  color: var(--phos-core);
+}
+
+/* -- "is it still alive" ---------------------------------------------------
+   One side can wait 30-180s on the other with nothing on screen. This is the
+   readout that answers it, and it is deliberately the quietest thing in the
+   drawer: a waiting state that shouted would be worse than none at all. */
+.cv__bubble--waiting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border-style: dashed;
+}
+.cv__dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.cv__dots i {
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  color: var(--phos-faint);
+  opacity: 0.25;
+  animation: cv-wait 1.2s ease-in-out infinite;
+}
+.cv__dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.cv__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes cv-wait {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv__dots i {
+    animation: none;
+  }
+}
+
+/* -- pairing, on the cards ------------------------------------------------- */
+.card__foot .ctl--paired {
+  border-color: var(--hairline-lit);
+  color: var(--phos-core);
+}
+
+/* The pair affordance inside a dense table row: a link, not a button-shaped
+   object, so the row still reads as a row. Lit only when it is voice A. */
+.link--paired {
+  color: var(--phos-core);
+}
+.ftable__c--act {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}

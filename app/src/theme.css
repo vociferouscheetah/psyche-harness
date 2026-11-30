@@ -1,0 +1,738 @@
+/* ===========================================================================
+   PSYCHE — theme.css
+   One theme: black glass, white text, no hue. Every colour in the app resolves
+   to a token below, so a new theme is a new :root block and nothing else.
+
+   THE LAWS
+     ground   #000000  the canvas. Everything sits on true black.
+     text     a ladder of greys (--phos-*), brightest for what wants attention;
+              emphasis is BRIGHTNESS, never hue.
+     accent   white at an alpha (--accent-rgb) for every rule, ring and wash.
+
+   TWO FACES.
+     Cormorant Garamond (--face-display) — section titles, >=28px.
+     IBM Plex Mono      (--face-mono)    — everything else, tabular-nums,
+                                           weight 500/600.
+   =========================================================================== */
+
+:root {
+  /* -- ground and chrome --------------------------------------------------
+     Panels are regions of black bounded by a hairline, not raised plates.
+     Rungs 0-1 ARE the ground, 2-3 a breath above for headers and wells, and 4
+     is the single whisper-lift reserved for hover. */
+  --ground: #000000;
+  --chrome-0: #000000; /* panel ground                                */
+  --chrome-1: #000000; /* nav rail, table zebra                       */
+  --chrome-2: #0a0a0a; /* panel head, buttons, status bar             */
+  --chrome-3: #111111; /* meter tracks, inset wells                   */
+  --chrome-4: #1c1c1c; /* hover, scrollbar thumb                      */
+  --scrim: rgba(0, 0, 0, 0.62); /* dims the page behind a drawer      */
+
+  /* -- rules: the only dividers ------------------------------------------ */
+  --hairline-w: 1px;
+  --hairline: rgba(255, 255, 255, 0.2); /* every border           */
+  --hairline-soft: rgba(255, 255, 255, 0.1); /* dividers inside a region */
+  --hairline-lit: rgba(255, 255, 255, 0.52); /* active / focused / a rule */
+  --hairline-gold: rgba(255, 255, 255, 0.3); /* emphasised boxes         */
+  --rule-glow: none;
+  --rule-glow-lg: none;
+  --pane-edge: none;
+  --pane-edge-out: none;
+
+  /* -- accents ------------------------------------------------------------
+     --accent-rgb is a bare triplet for the places that need the accent at an
+     arbitrary alpha: `rgba(var(--accent-rgb), x)`. "Gold" is the emphasis
+     channel (numerals, badges); in this theme it is a near-white. */
+  --accent-rgb: 255, 255, 255;
+  --gold-rgb: 237, 237, 237;
+  --accent-fill: #d2d2d2; /* nodes, bars, pips, rings */
+  --accent-deep: #8a8a8a; /* the same, shaded          */
+  --accent-text: #e8e8e8;
+  --gold: #ededed; /* numerals, badges, emphasis */
+  --beam-display: #ffffff; /* display text >=28px      */
+
+  /* -- the text ladder: brightest first, contrast against #000 ------------- */
+  --phos-core: #ffffff; /* the cursor, a focused glyph, a tick     */
+  --phos-text: #e8e8e8; /* ALL primary text: headings, values, terminals */
+  --phos-dim: #b4b4b4; /* secondary text                          */
+  --phos-faint: #8c8c8c; /* eyebrows, captions, axis ticks          */
+  --phos-ghost: #5c5c5c; /* disabled, struck, absent — never for reading */
+  --text: #e6e6e6; /* long-form prose */
+  --text-dim: #b4b4b4;
+  --text-faint: #8c8c8c;
+
+  /* -- glow: none in this theme. The stacks stay as tokens so a theme that
+     wants halation sets them in one place. */
+  --glow-xs: none;
+  --glow-sm: none;
+  --glow-md: none;
+  --glow-lg: none;
+  --glow-beam-sm: none;
+  --glow-beam-md: none;
+  --glow-beam-lg: none;
+  --glow-gold: none;
+  --glow-term: none;
+  --glow-term-focus: none;
+  --glow-term-filter: none;
+  --glow-term-focus-filter: none;
+  --bloom-sm: none;
+  --bloom-md: none;
+  --cursor-glow: none;
+  --edge-lit: inset 3px 0 0 rgba(255, 255, 255, 0.85); /* the active nav item's edge */
+  --phosphor: none;
+  --phosphor-soft: none;
+
+  /* -- CRT surface: vignette, grain, scanlines ----------------------------
+     Cheap static overlays composited once; no filter ever touches a page. */
+  --vignette: radial-gradient(118% 88% at 50% 42%, transparent 34%, rgba(0, 0, 0, 0.72) 100%);
+  /* A noise tile pre-attenuated to 6%, for multi-layer backgrounds where an
+     opacity cannot be applied per layer. */
+  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  /* Scanlines: 3px pitch, faint, toggled from the header. */
+  --scanline-alpha: 0.06;
+  /* Flicker amplitude on the scanline layer over an 11s cycle: far below the
+     3-30Hz band, imperceptible unless looked for. */
+  --flicker-amp: 0.02;
+
+  /* -- state --------------------------------------------------------------- */
+  --ok: var(--phos-text);
+  --warn: var(--gold);
+
+  /* -- type ---------------------------------------------------------------- */
+  --face-display: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
+  --face-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Mono weight: 400 is a hairline on black; 500 is body, 600 a label or value. */
+  --mw-body: 500;
+  --mw-strong: 600;
+  --mw-label: 600;
+
+  --size-display-xxl: 64px; /* the top of the scale               */
+  --size-display-xl: 50px; /* wordmark, hero                     */
+  --size-display-lg: 38px; /* page titles                        */
+  --size-display-md: 28px; /* the floor: nothing Cormorant below */
+
+  --size-mono-xxl: 28px; /* a chunky readout                    */
+  --size-mono-xl: 22px; /* sub-heads                            */
+  --size-mono-lg: 20px; /* card titles, emphasis, the nav       */
+  --size-mono: 18px; /* BODY, and the terminal default        */
+  --size-mono-sm: 16px; /* dense tables and rows                */
+  --size-mono-xs: 13px; /* the floor: superscripts, units       */
+  --size-eyebrow: 14px; /* tracked labels                       */
+
+  /* Metric values are read at a glance from across the room. */
+  --size-metric: 30px;
+  --size-metric-lg: 40px;
+
+  /* Terminals are the instrument, not a footnote. */
+  --term-size: 18px;
+  --term-size-focus: 20px;
+  --term-leading: 1.45;
+
+  /* -- metrics --------------------------------------------------------------- */
+  --rail-w: 292px; /* the nav rail             */
+  --header-h: 84px; /* tall enough that the eyebrow never clips */
+  --status-h: 54px; /* the status bar           */
+  --pad: 20px; /* inside a panel           */
+  --pad-page: 30px; /* the outer margin         */
+  --gap: 14px; /* instrument-grid gutter   */
+  --gap-lg: 18px;
+  --pagehead-h: 58px; /* section head + its meta row */
+
+  /* Height a full-bleed instrument may occupy. dvh, not vh: the app often runs
+     in a browser window with chrome above it. */
+  --stage-h: calc(100dvh - var(--header-h) - var(--status-h) - (var(--pad-page) * 2));
+  --stage-h-page: calc(var(--stage-h) - var(--pagehead-h) - var(--gap));
+
+  /* Sharp corners. This is an instrument, not a card. */
+  --radius: 0px;
+
+  color-scheme: dark;
+}
+
+/* The scanline toggle. Default ON. Turning it off takes the flicker with it. */
+:root[data-scanlines='off'] {
+  --scanline-alpha: 0;
+  --flicker-amp: 0;
+}
+
+/* ===========================================================================
+   base
+   =========================================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--phos-text);
+  font-family: var(--face-mono);
+  font-size: var(--size-mono);
+  font-weight: var(--mw-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden; /* the shell owns scrolling, per region */
+}
+
+::selection {
+  background: rgba(var(--accent-rgb), 0.35);
+  color: var(--phos-core);
+}
+
+/* Focus is an accent ring, never a text colour change. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 1px solid var(--accent-fill);
+  outline-offset: 2px;
+  box-shadow: var(--bloom-sm);
+}
+
+/* Scrollbars: part of the chrome, not the OS. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--chrome-4) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--chrome-4);
+  border: 2px solid var(--ground);
+}
+
+/* ===========================================================================
+   RULES
+   -------------------------------------------------------------------------
+   A region starts at a 1px bright line, never at a lifted surface: a black
+   field, thin rules, and position does the rest.
+   =========================================================================== */
+
+/* Hairline divider inside a panel. */
+.hr {
+  height: 1px;
+  background: var(--hairline-soft);
+  border: 0;
+  margin: 14px 0;
+}
+
+/* ===========================================================================
+   type primitives
+   =========================================================================== */
+
+/* Where the display face carries prose rather than a label (the Queue's
+   DISARMED word): prose is --text, with no glow. */
+.display--quiet {
+  color: var(--text);
+  text-shadow: none;
+}
+
+/* Eyebrow: mono, tracked out, bold enough to read as a bitmap label. Faint by
+   default; `.eyebrow--gold` is the opt-in emphasis, one or two per page. */
+.eyebrow {
+  font-family: var(--face-mono);
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  margin: 0;
+}
+/* Emphasis: the label of the panel whose subject is the point of the page. */
+.eyebrow--gold {
+  color: var(--gold);
+  text-shadow: var(--glow-gold);
+}
+.eyebrow--dim {
+  color: var(--phos-ghost);
+}
+/* A live eyebrow — for panels whose subject is happening rather than recorded. */
+.eyebrow--phos {
+  color: var(--phos-dim);
+  text-shadow: var(--glow-sm);
+}
+
+/* Roman-numeral section header:  I. — TERMINALS
+   Emphasis numeral and display title, both >=28px and 16px apart, over a lit
+   rule. */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  min-height: var(--pagehead-h);
+  /* Air above the title, room under the descenders, and an inset off the page
+     edge for the meta, so nothing clips. */
+  padding: 6px 6px 18px 0;
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 9px -4px rgba(var(--accent-rgb), 0.6);
+  margin: 0 0 var(--gap);
+}
+.section-head__numeral {
+  font-family: var(--face-display);
+  font-size: var(--size-display-md);
+  font-weight: 600;
+  color: var(--gold);
+  line-height: 1;
+  min-width: 1.6em;
+}
+.section-head__rule {
+  color: var(--phos-ghost);
+  font-family: var(--face-mono);
+  font-size: var(--size-mono);
+  transform: translateY(-4px);
+}
+.section-head__title {
+  font-family: var(--face-display);
+  font-size: var(--size-display-lg);
+  font-weight: 600;
+  color: var(--beam-display);
+  text-shadow: var(--glow-beam-md);
+  letter-spacing: 0.01em;
+  line-height: 1;
+  margin: 0;
+}
+.section-head__meta {
+  margin-left: auto;
+  align-self: center;
+  font-size: var(--size-mono);
+  color: var(--phos-faint);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis; /* never touch the page edge */
+}
+
+.mono {
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+}
+.dim {
+  color: var(--text-dim);
+}
+.faint {
+  color: var(--text-faint);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+/* Emissive text: a run of text lit at the primary rung. */
+.emissive {
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+}
+
+/* A label above a value: a faint label, a bright value. Every readout in the
+   app takes this shape. */
+.metric {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.metric__k {
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--phos-faint);
+  white-space: nowrap;
+}
+.metric__v {
+  font-family: var(--face-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--size-metric);
+  font-weight: var(--mw-strong);
+  line-height: 1.12;
+  color: var(--beam-display); /* 30px: clears the 28px floor for --beam-display */
+  text-shadow: var(--glow-beam-md);
+}
+.metric__v small {
+  font-size: var(--size-mono-xs);
+  font-weight: var(--mw-body);
+  margin-left: 5px;
+  color: var(--phos-faint);
+  text-shadow: none;
+}
+/* A measured currency or count takes the emphasis channel. */
+.metric__v--gold {
+  color: var(--gold);
+  text-shadow: var(--glow-gold);
+}
+.metric__v--none {
+  color: var(--phos-ghost);
+  text-shadow: none;
+}
+.metric--lg .metric__v {
+  font-size: var(--size-metric-lg);
+}
+
+/* ===========================================================================
+   panels — regions of black glass
+   -------------------------------------------------------------------------
+   A panel is an area of the same black as the page, bounded by a hairline;
+   its head is divided from the body by a lit rule.
+   =========================================================================== */
+
+.panel {
+  background: var(--chrome-0);
+  border: var(--hairline-w) solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: var(--pane-edge);
+  min-width: 0;
+}
+.panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px; /* a 14px eyebrow crowds a 38px head */
+  padding: 0 16px;
+  background: var(--chrome-2);
+  border-bottom: var(--hairline-w) solid var(--hairline-lit);
+  box-shadow: 0 1px 8px -4px rgba(var(--accent-rgb), 0.65);
+}
+.panel__body {
+  padding: var(--pad);
+}
+/* A panel whose subject is live is lit from its left edge (--edge-lit): live
+   work, the active nav item, a focused terminal. Nothing else, so the lit
+   edge always means "now". */
+.panel--live {
+  border-color: var(--hairline-lit);
+  box-shadow: var(--edge-lit), var(--pane-edge);
+}
+/* A panel that must fill its grid cell rather than shrink-wrap its content. */
+.panel--fill {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  height: 100%;
+}
+.panel--fill > .panel__body {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ===========================================================================
+   terminal surface
+   -------------------------------------------------------------------------
+   Two overlays: ::before carries the vignette, ::after the scanlines and the
+   flicker. No filter, no per-frame work, nothing that touches the glyphs.
+   =========================================================================== */
+
+.crt {
+  position: relative;
+  background: var(--ground);
+  border: var(--hairline-w) solid var(--hairline);
+  box-shadow: var(--pane-edge-out); /* no inward wash: the tube is black */
+  color: var(--phos-text);
+  font-family: var(--face-mono);
+  font-size: var(--term-size);
+  font-weight: var(--mw-body);
+  line-height: var(--term-leading);
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--glow-sm);
+  overflow: hidden;
+}
+/* Focus mode: the pane on the stage reads one step larger and its edge
+   lights. Terminals sets [data-focus] on the grid. */
+.crt--focus {
+  font-size: var(--term-size-focus);
+  border-color: var(--hairline-lit);
+  box-shadow: var(--edge-lit), var(--pane-edge-out);
+}
+
+/* Vignette at the corners and NOTHING else on the glass: no grain over the
+   glyphs. */
+.crt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background-image: var(--vignette);
+  background-repeat: no-repeat;
+  background-size: cover;
+  /* Both overlays sit ON TOP of a surface that repaints constantly. Without a
+     layer of their own the gradient and the scanline comb are re-rasterised
+     inside every damage rect the terminal produces; with one they are painted
+     once and composited. Two extra layers a pane, eight on the wall. */
+  will-change: transform;
+}
+
+/* Scanlines: 3px pitch, and the flicker rides here. */
+.crt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(255, 255, 255, var(--scanline-alpha)) 2px,
+    rgba(255, 255, 255, var(--scanline-alpha)) 3px
+  );
+  animation: crt-flicker 11s steps(1, end) infinite;
+  will-change: transform, opacity;
+}
+
+/* The gun never quite settles. Two hundredths of an opacity, eleven seconds,
+   stepped so it never sweeps — you will not see it happen, you will only
+   notice that the screen is not dead. Off with the scanline toggle, off under
+   reduced motion, off when the document is hidden. */
+@keyframes crt-flicker {
+  0%,
+  38%,
+  62%,
+  100% {
+    opacity: 1;
+  }
+  39%,
+  61% {
+    opacity: calc(1 - (var(--flicker-amp) * 16));
+  }
+}
+
+/* The block cursor: a solid block in --phos-core, not a caret, and the
+   brightest thing on the screen. */
+.cursor {
+  display: inline-block;
+  width: 0.62em;
+  height: 1.08em;
+  vertical-align: text-bottom;
+  background: var(--phos-core);
+  box-shadow: var(--cursor-glow);
+  animation: blink 1.1s steps(1, end) infinite;
+}
+@keyframes blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ===========================================================================
+   alive — the primitives that say "this is happening now"
+   Motion is reserved for liveness; nothing decorative moves.
+   =========================================================================== */
+
+/* A slow breathing emission. On a live card border, a live pip, a live tick. */
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.alive {
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+/* One tick of arrival — a value that just changed flashes its glow up once,
+   all the way to the core, and settles back to the reading colour. */
+@keyframes tick-in {
+  from {
+    text-shadow: var(--glow-lg);
+    color: var(--phos-core);
+  }
+  to {
+    text-shadow: var(--glow-md);
+    color: var(--phos-text);
+  }
+}
+.tick-in {
+  animation: tick-in 620ms ease-out;
+}
+
+/* A streaming tail: one line of an agent's most recent output, clipped, with
+   the left edge fading out so it reads as a window onto something longer. */
+.streamline {
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-sm);
+  line-height: 1.5;
+  color: var(--phos-dim);
+  text-shadow: var(--glow-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  direction: rtl; /* keeps the NEWEST end of the line in view */
+  text-align: left;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 42px);
+  mask-image: linear-gradient(to right, transparent 0, #000 42px);
+}
+.streamline > span {
+  direction: ltr;
+  unicode-bidi: bidi-override;
+}
+.streamline--idle {
+  color: var(--phos-ghost);
+  text-shadow: none;
+}
+
+/* ===========================================================================
+   small parts
+   =========================================================================== */
+
+/* Status pip: an accent fill, so it may sit next to text. */
+.pip {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--accent-fill);
+  box-shadow: 0 0 7px rgba(var(--accent-rgb), 0.7);
+  flex: none;
+}
+.pip--live {
+  animation: breathe 2.6s ease-in-out infinite;
+}
+.pip--idle {
+  background: var(--chrome-4);
+  box-shadow: none;
+}
+.pip--warn {
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(var(--gold-rgb), 0.4);
+}
+
+/* Key/value rows for instrument readouts. */
+.kv {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 6px 16px;
+  font-size: var(--size-mono-sm);
+}
+.kv dt {
+  color: var(--phos-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--size-eyebrow);
+  font-weight: var(--mw-label);
+  padding-top: 2px;
+}
+.kv dd {
+  margin: 0;
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+}
+
+/* Buttons: hairline boxes on black glass. Hover is the one whisper-lift. */
+.btn {
+  font-family: var(--face-mono);
+  font-size: var(--size-mono-sm);
+  font-weight: var(--mw-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--phos-dim);
+  background: var(--chrome-2);
+  border: var(--hairline-w) solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 9px 17px;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--chrome-4);
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+  border-color: var(--hairline-lit);
+}
+.btn[aria-pressed='true'] {
+  color: var(--phos-core);
+  text-shadow: var(--glow-sm);
+  border-color: var(--hairline-lit);
+  box-shadow: inset 0 0 14px rgba(var(--accent-rgb), 0.22);
+}
+.btn[disabled] {
+  color: var(--phos-ghost);
+  text-shadow: none;
+  cursor: not-allowed;
+}
+/* A button whose action is the point of the panel. Still a hairline box. */
+.btn--go {
+  color: var(--phos-text);
+  text-shadow: var(--glow-sm);
+  border-color: var(--hairline-lit);
+  box-shadow: var(--bloom-sm);
+}
+
+/* Deep links into Obsidian. Emissive, underline on hover only. */
+.link {
+  color: var(--phos-text);
+  text-shadow: var(--glow-xs);
+  text-decoration: none;
+}
+.link:hover {
+  color: var(--phos-core);
+  text-shadow: var(--glow-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A dashed notice for an empty or unavailable state. */
+.stub {
+  border: 1px dashed var(--hairline);
+  padding: 16px 18px;
+  color: var(--text-dim);
+  font-size: var(--size-mono-sm);
+}
+.stub strong {
+  color: var(--phos-text);
+  font-weight: var(--mw-strong);
+}
+
+/* ===========================================================================
+   motion + visibility discipline
+   -------------------------------------------------------------------------
+   Everything ambient pauses when the document is hidden. Browsers already
+   throttle background tabs, but the flicker and the breathe are declared here
+   so the pause is a property of the sheet rather than a hope about the engine.
+   The hook is `<html data-hidden="true">`, set by main.tsx on visibilitychange.
+   =========================================================================== */
+
+/* THE AMBIENT ROSTER: a list of loops, never a wildcard. A wildcard
+   (`:root[data-hidden='true'] *`) also pauses one-shot entrance animations,
+   so a page opened in a background tab renders frozen at the 0% keyframe —
+   `.shell--revealed` stays at `opacity: 0` with the whole app invisible. Only
+   loops pause; an animation that reveals content must always finish. Loops in
+   page-owned sheets (`.thr::before`, `.qbar__fill`, `.trace__last`,
+   `.cv__dots i`) are named here so the roster stays in one place; boot.css
+   pauses its own.
+   ADD A LOOP, ADD A LINE. */
+:root[data-hidden='true'] .alive,
+:root[data-hidden='true'] .pip--live,
+:root[data-hidden='true'] .cursor,
+:root[data-hidden='true'] .crt::after,
+:root[data-hidden='true'] .thr::before,
+:root[data-hidden='true'] .qbar__fill,
+:root[data-hidden='true'] .trace__last,
+:root[data-hidden='true'] .cv__dots i {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor,
+  .alive,
+  .pip--live,
+  .tick-in,
+  .crt::after {
+    animation: none;
+  }
+}
