@@ -540,9 +540,10 @@
   border: 1px solid var(--phos-faint);
 }
 
+/* when · kind · what. The kind column fits the widest label, SESSION, at the eyebrow size. */
 .thr__evbody {
   display: grid;
-  grid-template-columns: 72px 56px minmax(0, 1fr);
+  grid-template-columns: 72px 72px minmax(0, 1fr);
   column-gap: 12px;
   row-gap: 2px;
   width: 100%;

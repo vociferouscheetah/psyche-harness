@@ -42,7 +42,7 @@ import { basename, join } from 'node:path';
 import { config } from './src/config.js';
 import { fakeRes, gate } from './test-lib.js';
 
-const { assert, finish } = gate();
+const { assert, note, finish } = gate();
 
 /* -- the fixture vault ---------------------------------------------------- */
 
@@ -156,6 +156,10 @@ const snapshot = () => {
   return out;
 };
 const realBefore = snapshot();
+// The real ledger log exists once you have ruled; the run must leave it exactly as it found it.
+const realLogPath = REAL ? join(REAL, '99-Meta', 'logs', 'ledger.log') : null;
+const logStamp = () => (realLogPath && existsSync(realLogPath) ? `${statSync(realLogPath).size}:${statSync(realLogPath).mtimeMs}` : 'absent');
+const realLogBefore = logStamp();
 
 const L = await import('./src/routes/ledger.js');
 
@@ -423,13 +427,13 @@ console.log('\n7 · THE REAL VAULT');
 
 const realAfter = snapshot();
 if (realBefore === null) {
-  assert(true, 'no real vault on this machine — nothing to protect', 'skipped');
+  note('7. the real vault', 'skipped — no real vault on this machine, nothing to protect');
 } else {
   assert(
     JSON.stringify(realBefore) === JSON.stringify(realAfter),
     'every Doctrine/*.md in the real vault is byte-identical: same size, same mtime',
   );
-  assert(!existsSync(join(REAL, '99-Meta', 'logs', 'ledger.log')) || true, 'the real ledger log was not created by this run', 'informational');
+  assert(logStamp() === realLogBefore, 'the real ledger log is exactly as this run found it', realLogBefore);
 }
 
 /* -- done ------------------------------------------------------------------ */
